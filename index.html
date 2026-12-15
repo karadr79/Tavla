@@ -84,6 +84,27 @@ details ul{padding-left:18px;margin:6px 0}
 @keyframes rl{0%{transform:translate(-80px,-10px) rotate(-240deg)}55%{transform:translate(6px,2px) rotate(12deg)}75%{transform:translate(-3px,0) rotate(-5deg)}100%{transform:none}}
 .die{transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.pulse,.rolling{animation:none}}
+#setb{display:none}
+.top button{white-space:nowrap;padding:0 12px}
+@media(max-width:380px){h1{font-size:28px}.brand svg{display:none}}
+.shh{display:none}
+#sets,.sheet{display:contents}
+@media (max-width:999px),(orientation:landscape) and (max-height:600px){
+  #setb{display:block}
+  #sets{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+  #sets.open{display:flex}
+  .sheet{display:grid;gap:12px;width:min(560px,100%);max-height:88svh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;
+    padding:14px max(14px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+  .shh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-14px;margin:-14px -14px 0;padding:12px 14px;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
+  .shh b{font:400 24px Marcellus,serif}
+}
+@media (orientation:landscape) and (max-height:600px){
+  #sets{align-items:stretch;justify-content:flex-end}
+  .sheet{width:min(380px,92vw);max-height:none;height:100%;border-radius:0}
+  #setb{min-height:40px}
+  .sheet .seg button{flex:1 1 auto;min-height:40px;font-size:14px}
+}
+
 /* phone turned sideways: a wider, flatter board fills the screen; slim controls beside it */
 @media (orientation:landscape) and (max-height:600px){
   html,body{height:100%;overflow:hidden}
@@ -119,7 +140,7 @@ details ul{padding-left:18px;margin:6px 0}
     <h1>Tavla</h1>
   </div>
   <button id="inst" hidden>Uygulamayı yükle</button>
-  <button id="thb" title="Temayı değiştir">Tema: Otomatik</button>
+  <button id="thb" title="Temayı değiştir">Tema: Oto</button>
   <button id="snd" aria-pressed="true">Ses açık</button>
 </header>
 
@@ -185,13 +206,16 @@ details ul{padding-left:18px;margin:6px 0}
     <div class="card status">
       <p id="msg">Hoş geldiniz</p>
       <p id="sub"></p>
-      <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button></div>
+      <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button></div>
     </div>
     <div class="card">
       <div class="pl" id="plw"><span class="disc w"></span><span><span class="nm" id="nmw">Beyaz</span><br><span class="pip" id="pipw"></span></span><span id="dw"></span><span class="sc" id="scw">0</span></div>
       <div class="pl" id="plb"><span class="disc b"></span><span><span class="nm" id="nmb">Siyah</span><br><span class="pip" id="pipb"></span></span><span id="db"></span><span class="sc" id="scb">0</span></div>
       <p class="note" id="target"></p>
     </div>
+    <div id="sets" aria-label="Ayarlar">
+     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="seth">
+      <div class="shh"><b id="seth">Ayarlar</b><button id="setx">Kapat</button></div>
     <div class="card">
       <h2>Tema</h2>
       <div class="seg" id="thm"><button data-v="light">Açık</button><button data-v="dark">Koyu</button><button data-v="auto">Otomatik</button></div>
@@ -230,6 +254,8 @@ details ul{padding-left:18px;margin:6px 0}
       </ul>
       <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: PeerJS (MIT).</p>
     </details>
+     </div>
+    </div>
   </aside>
 </main>
 
@@ -248,7 +274,7 @@ function applyTheme(){
   if(document.documentElement.getAttribute('data-mode')!==mode)document.documentElement.setAttribute('data-mode',mode);
   const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',mode==='light'?'#e9efe9':'#0b2620');
   document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===themeChoice));
-  const tb=document.getElementById('thb');if(tb)tb.textContent='Tema: '+({light:'Açık',dark:'Koyu',auto:'Otomatik'})[themeChoice];
+  const tb=document.getElementById('thb');if(tb)tb.textContent='Tema: '+({light:'Açık',dark:'Koyu',auto:'Oto'})[themeChoice];
 }
 applyTheme();
 try{darkMQ.addEventListener('change',applyTheme)}catch(e){}
@@ -735,6 +761,13 @@ async function aiMove(){
   S.busy=false;await wait(250);if(g===GEN)endTurn();
 }
 
+/* ================= SETTINGS SHEET ================= */
+function openSets(on){const el=$('#sets');el.classList.toggle('open',on);if(on){const x=$('#setx');try{x.focus({preventScroll:true})}catch(e){}}}
+$('#setb').onclick=()=>openSets(true);
+$('#setx').onclick=()=>openSets(false);
+$('#sets').addEventListener('click',e=>{const b=e.target.closest('#mode button,#newm,#rooms button.pri');if(!b)return;if(b.id==='newm'||b.closest('#rooms')||b.dataset.v==='ai'||b.dataset.v==='local')setTimeout(()=>openSets(false),120)});
+$('#sets').addEventListener('click',e=>{if(e.target.id==='sets')openSets(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openSets(false)});
 /* ================= INPUT ================= */
 let drag=null,noClickUntil=0;
 function svgPt(e){const pt=bd.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=bd.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:-1,y:-1}}
