@@ -119,6 +119,7 @@ details ul{padding-left:18px;margin:6px 0}
     <h1>Tavla</h1>
   </div>
   <button id="inst" hidden>Uygulamayı yükle</button>
+  <button id="thb" title="Temayı değiştir">Tema: Otomatik</button>
   <button id="snd" aria-pressed="true">Ses açık</button>
 </header>
 
@@ -247,10 +248,12 @@ function applyTheme(){
   if(document.documentElement.getAttribute('data-mode')!==mode)document.documentElement.setAttribute('data-mode',mode);
   const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',mode==='light'?'#e9efe9':'#0b2620');
   document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===themeChoice));
+  const tb=document.getElementById('thb');if(tb)tb.textContent='Tema: '+({light:'Açık',dark:'Koyu',auto:'Otomatik'})[themeChoice];
 }
 applyTheme();
 try{darkMQ.addEventListener('change',applyTheme)}catch(e){}
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('#thb').onclick=()=>{themeChoice={auto:'light',light:'dark',dark:'auto'}[themeChoice]||'auto';try{localStorage.setItem('tavla-theme',themeChoice)}catch(err){}applyTheme()};
 $('#thm').onclick=e=>{const b=e.target.closest('button');if(!b)return;themeChoice=b.dataset.v;try{localStorage.setItem('tavla-theme',themeChoice)}catch(err){}applyTheme()};
 /* ================= ENGINE ================= */
 const ci=c=>c===1?0:1;
