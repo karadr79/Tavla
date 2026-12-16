@@ -265,7 +265,7 @@ details ul{padding-left:18px;margin:6px 0}
         <button id="mk" class="pri" style="width:100%;margin-bottom:12px">Oda kur</button>
         <div class="row"><input id="code" maxlength="5" placeholder="KOD" aria-label="Oda kodu" autocomplete="off"><button id="jn">Katıl</button></div>
         <div id="rooms"></div>
-        <p class="note">Arkadaşınız uygulamayı açıp oda kodunu girer. Hesap gerekmez; iki telefon doğrudan birbirine bağlanır.</p>
+        <p class="note">Arkadaşınız uygulamayı açıp oda kodunu girer. Hesap gerekmez; her ağda (mobil veri, Wi-Fi) çalışır.</p>
       </div>
       <div id="onl1" hidden>
         <h2>Oda kodu</h2>
@@ -286,7 +286,7 @@ details ul{padding-left:18px;margin:6px 0}
         <li>Hamle bitince zarlara ya da Onayla’ya dokunun; o ana kadar Geri al serbest.</li>
         <li>Telefona kurmak için: iPhone’da Safari’de Paylaş → Ana Ekrana Ekle; Android’de Chrome menüsü → Uygulamayı yükle.</li>
       </ul>
-      <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: PeerJS (MIT).</p>
+      <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: MQTT.js (MIT) ve herkese açık EMQX ile HiveMQ sunucuları.</p>
     </details>
      </div>
     </div>
@@ -302,7 +302,7 @@ details ul{padding-left:18px;margin:6px 0}
 </div>
 
 
-<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -471,7 +471,6 @@ setInterval(()=>{
   if(aiIdle){if(!idleSince)idleSince=now;else if(now-idleSince>6000){idleSince=0;if(S.phase==='roll')aiRoll();else afterRoll()}}else idleSince=0;
 },1000);
 /* ================= CHAT ================= */
-function chatTransport(m){send({t:'chat',m})}
 let chat=[],unread=0,chatOpen=false,toastT=null;
 const QUICK=['Kolay gelsin','Şeşbeş!','Bu zar nereden geldi?','Helal olsun','Acele etme','Sıra sende','Bir el daha?','Güle güle kullan'];
 const cGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -695,7 +694,7 @@ function panel(){
   act.disabled=true;un.disabled=!(S.phase==='move'&&me&&S.undo.length&&!S.busy);
   let m='',sub='';
   if(S.phase==='idle'){m='Hazır';act.textContent='Başla';act.disabled=S.mode==='online'}
-  else if(S.phase==='wait'){m=S.role==='b'?'Odaya bağlanılıyor':'Rakip bekleniyor';sub=S.role==='b'?'Oda sahibi uygulamayı açınca oyun başlar.':'Oda kodu: '+S.code+' — arkadaşınıza iletin.';act.textContent='Zar at'}
+  else if(S.phase==='wait'){m=S.role==='b'?(S.my?'Odaya katıldınız':'Odaya bağlanılıyor'):(S.players.b?'Rakip katıldı':'Rakip bekleniyor');sub=S.role==='b'?(S.my?'Oda sahibi uygulamayı açınca başlangıç zarları atılır.':'Oda aranıyor…'):S.players.b?'Başlangıç zarları atılıyor…':'Oda kodu: '+S.code+' — arkadaşınıza iletin.';act.textContent='Zar at'}
   else if(S.phase==='opening'){m='Başlangıç zarları';sub='Büyük zarı atan başlar.';act.textContent='Zar at'}
   else if(S.phase==='roll'){act.textContent='Zar at';
     if(me){m=S.mode==='local'?colName(S.turn)+': zar atın':'Sıra sizde';sub='Zar atmak için dokunun.';act.disabled=S.busy}
@@ -1014,12 +1013,16 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
   Object.assign(S,{mode:d.mode==='local'?'local':'ai',level:d.level||2,target:d.target||3,P:d.P,turn:d.turn===-1?-1:1,phase:['roll','over'].includes(d.phase)?d.phase:'roll',score:d.score||[0,0],winner:d.winner||0,pts:d.pts||0});
   if(S.phase==='move')S.phase='roll';return true}catch(e){return false}}
 
-/* ================= ONLINE (peer-to-peer, no accounts) ================= */
-const PFX='tavla-sv7-';
+/* ================= ONLINE (relay over public MQTT brokers, no accounts) ================= */
+// Both phones talk through public message brokers over secure WebSockets, so it works on any
+// network (mobile data, hotel/corporate Wi-Fi) where a direct phone-to-phone link is blocked.
+// Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
+// retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-function peerOpts(){const h=qs.get('peerhost');return h?{host:h,port:+(qs.get('peerport')||9000),path:'/',secure:false,debug:0}:{debug:0}}
-let peer=null,conn=null,retryT=null,myRooms=[];
-const dbReady=()=>!!window.Peer;
+const BROKERS=qs.get('broker')?[qs.get('broker')]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const NS='tavla-krd7/v1/';
+let clients=[],myRooms=[],lastPeer=0,freshRoom=false,statusT=null,pingT=null,noRoomT=null,enteredAt=0;
+const dbReady=()=>!!window.mqtt;
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 myRooms=lsGet('tavla-rooms',[]).filter(r=>r&&/^[A-HJ-NP-Z2-9]{5}$/.test(r.code));
@@ -1047,23 +1050,28 @@ function renderRooms(){
     row.append(info,go,del);box.append(row);
   }
 }
-function setPeer(on,text){const el=$('#peer');el.replaceChildren();const d=document.createElement('span');d.className='dot'+(on?' on':'');el.append(d,document.createTextNode(text||(on?'Rakip bağlı':'Rakip bağlı değil')))}
+function setPeer(on,text){const el=$('#peer');el.replaceChildren();const d=document.createElement('span');d.className='dot'+(on?' on':'');el.append(d,document.createTextNode(text))}
 function err(t){$('#onerr').textContent=t||''}
 function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,res:S.resigned||0}}
-function send(m){try{if(conn&&conn.open)conn.send(m)}catch(e){}}
+const topic=t=>NS+S.code+'/'+t;
+const connected=()=>clients.filter(c=>c.connected);
+function pub(t,obj,retain,only){
+  if(!S.code)return;const msg=obj===null?'':JSON.stringify(obj);
+  for(const c of only?[only]:clients){try{c.publish(topic(t),msg,{qos:1,retain:!!retain})}catch(e){}}
+}
 function push(withMoves){
   if(!S.code)return;
   if(withMoves)S.prevKey=S.startKey||'';else{S.last=null}
   const st=JSON.parse(JSON.stringify(stateOut()));if(!withMoves)st.last=null;
-  lsSet('tavla-st-'+S.code,st);send({t:'st',st});
+  lsSet('tavla-st-'+S.code,st);pub('state',st,true);
 }
 function validState(st){return st&&typeof st.seq==='number'&&st.P&&Array.isArray(st.P.b)&&st.P.b.length===24&&Array.isArray(st.P.bar)&&Array.isArray(st.P.off)&&st.players&&typeof st.players==='object'}
 let applying=Promise.resolve();
-function applyRemote(st){if(!validState(st))return;const code=S.code;applying=applying.then(async()=>{if(S.code!==code)return;const fresh=st.seq>S.seq;await applyOne(st);if(fresh&&S.code===code)lsSet('tavla-st-'+code,st)}).catch(()=>{})}
+function applyRemote(st){if(!validState(st))return;const code=S.code;applying=applying.then(async()=>{if(S.code!==code)return;const fresh=st.seq>S.seq;await applyOne(st);if(fresh&&S.code===code){lsSet('tavla-st-'+code,st);claimSeat()}status()}).catch(()=>{})}
 async function applyOne(st){
   if(!validState(st)||st.seq<=S.seq)return;
   const players={w:typeof st.players.w==='string'?st.players.w:'',b:typeof st.players.b==='string'?st.players.b:''};
-  S.players=players;S.my=isMe(players.w)?1:isMe(players.b)?-1:0;S.view=S.my||1;
+  S.players=players;S.my=isMe(players.w)?1:isMe(players.b)?-1:0;S.view=S.my||(S.role==='b'?-1:1);
   const mine=isMe(st.lastBy);
   const moves=Array.isArray(st.last)?st.last:[];
   if(!mine&&moves.length&&st.prevKey&&st.prevKey===pkey(S.P)&&st.phase!=='opening'){
@@ -1087,60 +1095,76 @@ async function applyOne(st){
   if(S.phase==='over'&&!mine&&diceNew===false&&(moves.length||S.resigned))sWin();
   maybeOpen();
 }
-async function maybeOpen(){if(S.phase==='wait'&&S.my===1&&S.players.b&&!S.busy&&conn&&conn.open){await wait(400);if(S.phase==='wait'&&S.code)opening()}}
-function wire(c){
-  if(conn&&conn!==c){try{conn.close()}catch(e){}}
-  conn=c;
-  const hello=()=>send({t:'hello',id:myId,st:lsGet('tavla-st-'+S.code,null),chat:chat.slice(-60)});
-  c.on('open',()=>{if(conn!==c)return;setPeer(true);err('');hello();maybeOpen()});
-  c.on('data',m=>{if(conn===c)onData(m)});
-  c.on('close',()=>{if(conn===c){conn=null;setPeer(false,S.role==='w'?'Rakip bekleniyor':'Oda sahibi çevrim dışı; açınca bağlanacaksınız');scheduleRetry()}});
-  c.on('error',()=>{});
-  if(c.open){setPeer(true);hello()}
+// a guest takes the black seat when it is free
+function claimSeat(){
+  if(S.role!=='b'||!S.code)return;
+  if(isMe(S.players.b))return;
+  if(S.players.b){err('Bu odada zaten iki oyuncu var; oyunu yalnızca izleyebilirsiniz.');return}
+  if(!S.players.w||isMe(S.players.w))return;
+  S.players={w:S.players.w,b:myId};S.my=-1;S.view=-1;S.seq++;push();render();
 }
-function onData(m){
+async function maybeOpen(){if(S.phase==='wait'&&S.my===1&&S.players.b&&!S.busy){await wait(500);if(S.phase==='wait'&&S.code&&S.players.b)opening()}}
+function onMsg(client,t,buf){
+  const code=S.code;if(!code||!t.startsWith(NS+code+'/'))return;
+  const kind=t.slice((NS+code+'/').length);
+  const txt=typeof buf==='string'?buf:new TextDecoder().decode(buf);
+  if(!txt)return;let m;try{m=JSON.parse(txt)}catch(e){return}
   if(!m||typeof m!=='object')return;
-  if(m.t==='hello'){
-    if(Array.isArray(m.chat))chatMerge(m.chat.slice(-60),true);
-    const id=typeof m.id==='string'?m.id.slice(0,40):'';
-    if(S.role==='w'){
-      if(!S.players.b&&id&&!isMe(id)){S.players={w:S.players.w||myId,b:id};S.seq++;push();render();maybeOpen()}
-      else if(id&&S.players.b===id){if(validState(m.st)&&m.st.seq>S.seq)applyRemote(m.st);else send({t:'st',st:lsGet('tavla-st-'+S.code,JSON.parse(JSON.stringify(stateOut())))});maybeOpen()}
-      else{send({t:'full'});setTimeout(()=>{try{conn&&conn.close()}catch(e){}},400)}
-    }else if(validState(m.st))applyRemote(m.st);
-  }else if(m.t==='st')applyRemote(m.st);
-  else if(m.t==='deleted'&&S.role==='b'){const c=S.code;forgetRoom(c);backToList(false);err('Oda, kuran kişi tarafından silindi.')}
-  else if(m.t==='full'){err('Bu odada zaten iki oyuncu var.')}
-  else if(m.t==='chat')chatMerge([m.m],true);
+  if(kind==='state'){
+    client.seenSeq=Math.max(client.seenSeq||0,+m.seq||0);
+    if(m.deleted){if(S.role==='b'){forgetRoom(code);backToList(false);err('Oda, kuran kişi tarafından silindi.')}return}
+    clearTimeout(noRoomT);
+    if(validState(m)){if(m.seq>S.seq)applyRemote(m);else if(m.seq<S.seq)pub('state',lsGet('tavla-st-'+code,stateOut()),true,client)}
+  }else if(kind==='ping'){
+    if(typeof m.id!=='string'||isMe(m.id))return;
+    lastPeer=Date.now();status();
+    if(m.hi)pub('ping',{id:myId,ts:Date.now()},false);
+  }else if(kind==='chat'){if(m.m)chatMerge([m.m],true)}
+  else if(kind==='chatlog'){if(Array.isArray(m.list))chatMerge(m.list.slice(-60),false)}
 }
-function connectPeer(){
+function status(){
   if(!S.code)return;
-  if(!window.Peer){err('Bağlantı kurulamadı; internet bağlantınızı kontrol edin.');scheduleRetry(true);return}
-  try{peer&&peer.destroy()}catch(e){}
-  const p=S.role==='w'?new Peer(PFX+S.code,peerOpts()):new Peer(peerOpts());peer=p;
-  p.on('open',()=>{if(peer!==p)return;err('');if(S.role==='b')dial();else setPeer(!!(conn&&conn.open),conn&&conn.open?'':'Rakip bekleniyor')});
-  p.on('connection',c=>{if(peer!==p)return;if(S.role!=='w'){c.close();return}wire(c)});
-  p.on('disconnected',()=>{if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
-  p.on('error',e=>{if(peer!==p)return;const t=e&&e.type;
-    if(t==='peer-unavailable'){setPeer(false,'Oda sahibi çevrim dışı; açınca bağlanacaksınız');scheduleRetry()}
-    else if(t==='unavailable-id'){setPeer(false,'Oda yeniden açılıyor…');scheduleRetry(true)}
-    else if(t==='browser-incompatible'){err('Bu tarayıcı çevrim içi oyunu desteklemiyor.')}
-    else{setPeer(false,'Bağlantı yeniden kuruluyor…');scheduleRetry(true)}});
+  const on=connected().length>0,peer=Date.now()-lastPeer<40000;
+  if(!on){setPeer(false,'Sunucuya bağlanılıyor…');return}
+  if(peer)setPeer(true,'Rakip bağlı');
+  else if(S.role==='w')setPeer(false,S.players.b?'Rakip şu an çevrim dışı; hamleniz ona iletilir':'Rakip bekleniyor');
+  else setPeer(false,S.players.w?'Oda sahibi şu an çevrim dışı; hamleniz ona iletilir':'Oda aranıyor…');
 }
-function dial(){if(!peer||peer.destroyed||!peer.open||!S.code||S.role!=='b'||(conn&&conn.open))return;wire(peer.connect(PFX+S.code,{reliable:true}))}
-function scheduleRetry(full){clearTimeout(retryT);retryT=setTimeout(()=>{if(!S.code)return;if(full||!peer||peer.destroyed)connectPeer();else if(S.role==='b')dial()},4000)}
-async function enterRoom(code,role){
-  leave();S.mode='online';S.code=code;S.role=role;S.seq=0;S.P=startPos();S.T=null;S.dice2=[];S.lastShow=null;S.score=[0,0];
-  S.players={w:role==='w'?myId:'',b:''};S.my=role==='w'?1:0;S.view=role==='b'?-1:1;S.phase='wait';
-  setPeer(false,role==='w'?'Rakip bekleniyor':'Odaya bağlanılıyor…');err('');
+function connectAll(){
+  if(!window.mqtt){err('Bağlantı kütüphanesi yüklenemedi; internet bağlantınızı kontrol edip uygulamayı yeniden açın.');return}
+  const code=S.code;
+  for(const url of BROKERS){
+    let c;try{c=mqtt.connect(url,{clientId:'tv_'+Math.random().toString(36).slice(2,12),keepalive:30,reconnectPeriod:3000,connectTimeout:9000,clean:true,protocolVersion:4,resubscribe:true})}catch(e){continue}
+    c.seenSeq=0;clients.push(c);
+    c.on('connect',()=>{if(S.code!==code)return;err('');
+      c.subscribe([topic('state'),topic('ping'),topic('chat'),topic('chatlog')],{qos:1},()=>{
+        pub('ping',{id:myId,hi:1,ts:Date.now()},false,c);
+        if(freshRoom){const st=lsGet('tavla-st-'+code,null);if(validState(st))pub('state',st,true,c)} // a brand-new room: nothing to overwrite, publish at once
+        // after the retained state has had time to arrive, make sure this broker has our newest copy
+        setTimeout(()=>{if(S.code!==code||!c.connected)return;const st=lsGet('tavla-st-'+code,null);if(validState(st)&&(c.seenSeq||0)<st.seq)pub('state',st,true,c)},2500);
+      });
+      status();
+    });
+    c.on('message',(t,buf)=>onMsg(c,t,buf));
+    c.on('close',status);c.on('offline',status);c.on('error',()=>{});
+  }
+  clearInterval(pingT);pingT=setInterval(()=>{if(S.code)pub('ping',{id:myId,ts:Date.now()},false)},15000);
+  clearInterval(statusT);statusT=setInterval(status,5000);
+  if(S.role==='b'&&!validState(lsGet('tavla-st-'+code,null))){clearTimeout(noRoomT);noRoomT=setTimeout(()=>{if(S.code===code&&S.seq===0&&connected().length)err('Bu kodla oda bulunamadı. Kodu kontrol edin; oda sahibinin uygulaması bir kez açık olmalı.')},9000)}
+  status();
+}
+async function enterRoom(code,role,fresh){
+  leave();freshRoom=!!fresh;S.mode='online';S.code=code;S.role=role;S.seq=0;S.P=startPos();S.T=null;S.dice2=[];S.lastShow=null;S.score=[0,0];
+  S.players={w:role==='w'?myId:'',b:''};S.my=role==='w'?1:0;S.view=role==='b'?-1:1;S.phase='wait';enteredAt=Date.now();lastPeer=0;
+  err('');
   const saved=lsGet('tavla-st-'+code,null);
-  if(validState(saved))await applyOne(saved);else if(role==='w'){S.seq=1;push()}
+  if(validState(saved))await applyOne(saved);else if(role==='w'){S.seq=1;S.players={w:myId,b:''};lsSet('tavla-st-'+code,JSON.parse(JSON.stringify(stateOut())))}
   saveRoom(code,{role,open:true});chatLoad();
-  render();connectPeer();
+  render();connectAll();
 }
 function create(){
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
-  enterRoom(code,'w');
+  enterRoom(code,'w',true);
 }
 function join(code){
   code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -1148,19 +1172,29 @@ function join(code){
   const mine=myRooms.find(r=>r.code===code);
   enterRoom(code,mine?mine.role:'b');
 }
-function leave(){GEN++;clearTimeout(retryT);const c=conn;conn=null;try{c&&c.close()}catch(e){}const p=peer;peer=null;try{p&&p.destroy()}catch(e){}
+function leave(){GEN++;freshRoom=false;clearInterval(pingT);clearInterval(statusT);clearTimeout(noRoomT);
+  const cs=clients;clients=[];for(const c of cs){try{c.end(true)}catch(e){}}
   S.code='';S.role='';S.my=0;S.players={};S.seq=0;S.view=1;chat=[];unread=0;if(chatOpen)openChat(false);renderChat()}
 function backToList(markClosed){const c=S.code;if(c&&markClosed&&myRooms.some(r=>r.code===c))saveRoom(c,{open:false});leave();S.phase='idle';S.P=startPos();S.dice2=[];S.T=null;S.score=[0,0];S.lastShow=null;render()}
 function deleteRoom(code,role){
-  if(S.code===code&&role==='w')send({t:'deleted'});
-  setTimeout(()=>{forgetRoom(code);if(S.code===code)backToList(false)},S.code===code?300:0);
+  const here=S.code===code;
+  if(role==='w'){
+    if(here){pub('state',{deleted:1,seq:Number.MAX_SAFE_INTEGER},true);pub('chatlog',null,true)}
+    else{ // not inside the room: connect briefly just to leave the deletion marker
+      for(const url of BROKERS){try{const c=mqtt.connect(url,{clientId:'tv_'+Math.random().toString(36).slice(2,12),connectTimeout:9000,reconnectPeriod:0});
+        c.on('connect',()=>{c.publish(NS+code+'/state',JSON.stringify({deleted:1,seq:Number.MAX_SAFE_INTEGER}),{qos:1,retain:true},()=>{c.publish(NS+code+'/chatlog','',{qos:1,retain:true},()=>c.end())})});c.on('error',()=>{try{c.end(true)}catch(e){}})}catch(e){}}
+    }
+  }
+  setTimeout(()=>{forgetRoom(code);if(S.code===code)backToList(false)},here?600:0);
 }
+function chatTransport(m){pub('chat',{m},false);pub('chatlog',{list:chat.slice(-60)},true)}
 $('#mk').onclick=()=>{unlock();create()};
 $('#jn').onclick=()=>{unlock();join($('#code').value)};
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#code').value)});
 $('#lv').onclick=()=>backToList(true);
 $('#del').onclick=()=>{const b=$('#del'),owner=S.role==='w';confirmBtn(b,owner?'Silinsin mi? Tekrar dokunun':'Kaldırılsın mı? Tekrar dokunun',()=>deleteRoom(S.code,S.role))};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.code&&!(conn&&conn.open)){clearTimeout(retryT);if(!peer||peer.destroyed||peer.disconnected)connectPeer();else if(S.role==='b')dial()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.code)return;for(const c of clients){if(!c.connected){try{c.reconnect()}catch(e){}}}pub('ping',{id:myId,hi:1,ts:Date.now()},false);status()});
+addEventListener('online',()=>{for(const c of clients){if(!c.connected){try{c.reconnect()}catch(e){}}}});
 renderRooms();
 {const o=myRooms.find(r=>r.open);if(o)setTimeout(()=>{if(!S.code)enterRoom(o.code,o.role)},50)}
 

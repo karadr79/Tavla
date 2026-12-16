@@ -23,4 +23,4 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 ## Lisanslar
 
 - Ses kayıtları: [@3d-dice/dice-box-threejs](https://github.com/3d-dice/dice-box-threejs) (MIT, © 2022 3D Dice), @fastmotion/sfx (CC0)
-- Bağlantı kütüphanesi: [PeerJS](https://github.com/peers/peerjs) (MIT, © 2015 Michelle Bu ve Eric Zhang)
+- Bağlantı: [MQTT.js](https://github.com/mqttjs/MQTT.js) (MIT); mesajlar herkese açık EMQX ve HiveMQ sunucuları üzerinden iletilir
