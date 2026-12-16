@@ -93,6 +93,7 @@ details ul{padding-left:18px;margin:6px 0}
 #over .box{background:linear-gradient(var(--box1),var(--box2));border:1px solid #e2b45c;border-radius:20px;padding:26px 30px;text-align:center;max-width:88%;box-shadow:0 20px 40px rgba(0,0,0,.5)}
 #over h3{font:400 clamp(30px,7vw,64px)/1.05 Marcellus,serif;margin:0 0 6px;color:var(--goldtx)}
 #over p{margin:0 0 16px;color:var(--ink)}
+#over #ovt{font-style:italic;font-size:17px;line-height:1.4;margin:-4px 0 14px;color:var(--goldtx,#b07d1e)}
 #over #ovq{font-weight:600;margin:-6px 0 14px}
 .ovbs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .pulse{animation:pl 1.1s ease-in-out infinite}
@@ -230,6 +231,27 @@ body.shk{animation:shk .55s ease}
 .offer[hidden]{display:none}
 .offer .box{background:var(--bg);color:var(--ink);border:2px solid #e2b45c;border-radius:18px;padding:22px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .offer h3{font:400 28px Marcellus,serif;margin:0 0 8px}.offer p{margin:0 0 16px}
+
+/* radio */
+.rtabs{display:flex;gap:6px;margin-bottom:8px}.rtabs button{flex:1}
+.rlist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.rlist button{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:19px}
+.rlist button[aria-pressed=true]{background:#e2b45c;color:#2a1a05;border-color:#c99a3c}
+.rlist small{font-weight:400;opacity:.7;margin-left:4px}
+.rnow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:4px 0 10px}
+.rnow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rnow small{color:var(--mut);font-size:12.5px}
+.rvol{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.rvol input{width:100%;accent-color:#d4a54b;min-height:32px}
+#rsearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:8px}#rsearch input{font-size:16px}
+#rmini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px}
+#rmini[hidden]{display:none}
+#rmini b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#rmini small{color:var(--mut);font-size:12px}
+#rmini button{min-height:38px;padding:0 12px;font-size:13px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:16px}.eq i{width:3px;background:#d4a54b;border-radius:1px;animation:eq 1s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq.off i{animation:none;height:4px}
+@keyframes eq{0%,100%{height:4px}50%{height:15px}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:8px}}
+@media (orientation:landscape) and (max-height:600px){#rmini{padding:6px 8px;gap:6px}#rmini small{display:none}}
 </style>
 
 </head>
@@ -329,7 +351,7 @@ body.shk{animation:shk .55s ease}
       <p class="note" id="resn"></p>
     </div></div>
     <div id="offer" class="offer" hidden role="dialog" aria-modal="true" aria-labelledby="offh"><div class="box"><h3 id="offh">Oyun teklifi</h3><p id="offp"></p><div class="ovbs"><button id="offy" class="pri" type="button">Kabul et, oynayalım</button><button id="offn" type="button">Şimdi değil</button></div></div></div>
-<div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><p id="ovq"></p><div class="ovbs"><button id="ovb" class="pri">Evet, oynayalım</button><button id="ovn">Hayır</button></div></div></div>
+<div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><p id="ovt" hidden></p><p id="ovq"></p><div class="ovbs"><button id="ovb" class="pri">Evet, oynayalım</button><button id="ovn">Hayır</button></div></div></div>
   </section>
 
   <aside class="panel">
@@ -338,6 +360,7 @@ body.shk{animation:shk .55s ease}
       <p id="sub"></p>
       <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
     </div>
+    <div class="card" id="rmini" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="rmname">Radyo</b><small id="rmstat">Çalıyor</small></span><button id="rmbtn" type="button">Durdur</button></div>
     <div class="card oncard" id="onlc">
       <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
       <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><button id="dmopen">Mesajlar</button></div>
@@ -356,6 +379,8 @@ body.shk{animation:shk .55s ease}
       <div class="row" style="margin-bottom:14px"><input id="nick" maxlength="20" placeholder="Adınız" autocomplete="nickname" aria-label="Oyuncu adınız"><button id="nicks">Kaydet</button></div>
       <h2>Mesaj sesi</h2>
       <div class="seg" id="msnd"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div>
+      <h2>Kaybedene takılma</h2>
+      <div class="seg" id="tease"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div>
       <h2>Tema</h2>
       <div class="seg" id="thm"><button data-v="light">Açık</button><button data-v="dark">Koyu</button><button data-v="auto">Otomatik</button></div>
       <h2>Oyun türü</h2>
@@ -385,6 +410,15 @@ body.shk{animation:shk .55s ease}
         <p class="note">Oda siz silene kadar kalır. Uygulamayı kapatıp açınca kaldığınız yerden devam edersiniz; ikiniz de uygulamayı açınca otomatik bağlanırsınız.</p>
       </div>
       <p class="note" id="onerr"></p>
+    </div>
+    <div class="card" id="radc">
+      <h2>Radyo</h2>
+      <div class="rnow"><span><b id="radname">Kapalı</b><small id="radstat">Bir istasyon seçin</small></span><button id="rplay" type="button" class="pri">Çal</button></div>
+      <div class="rtabs seg" id="rtabs"><button data-v="tr" type="button">Türkiye</button><button data-v="world" type="button">Dünya</button><button data-v="search" type="button">Ara</button></div>
+      <form id="rsearch" hidden><input id="rq" type="search" placeholder="İstasyon adı, şehir ya da tür (caz, klasik…)" aria-label="Radyo istasyonu ara" autocomplete="off"><button type="submit">Ara</button></form>
+      <div class="rlist" id="rlist"></div>
+      <label class="rvol"><span>Ses</span><input id="rvol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Radyo ses düzeyi"></label>
+      <p class="note">İstasyonlar internetten canlı çalınır; liste herkese açık Radio Browser dizininden gelir.</p>
     </div>
     <div class="card" id="admc">
       <h2>Yönetici</h2>
@@ -1101,7 +1135,7 @@ function panel(){
     $('#over').classList.toggle('mars',marsWin);
     if(marsWin){const k=[S.mode,S.code||'',S.gid||0,S.seq||0,S.score.join('-')].join(':');if(k!==confettiKey){confettiKey=k;confetti()}}
     $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?(S.mode==='online'?oppName():'Rakip')+' pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
-    renderAgain(matchWon);
+    renderAgain(matchWon);renderTease();
   }else ov.hidden=true;
 }
 
@@ -1393,8 +1427,29 @@ $('#act').onclick=()=>{actx();
 };
 function next(){if(S.mode==='online'&&!S.my)return;if(S.score[0]>=S.target||S.score[1]>=S.target)S.score=[0,0];newGame()}
 $('#ovb').onclick=()=>again(true);
+$('#tease').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;teaseOn=b.dataset.v==='1';try{localStorage.setItem('tavla-tease',teaseOn?'1':'0')}catch(x){}teaseSeg();render()});
+function teaseSeg(){document.querySelectorAll('#tease button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===teaseOn))}
+teaseSeg();
 $('#ovn').onclick=()=>again(false);
 // after a game nobody is pushed into the next one: each player is asked, and online the next game starts only when both say yes
+// a friendly jab for whoever lost, a different one each time
+var TEASE=['Zarlar bugün seni hiç sevmedi galiba.','Pulların eve dönmek istedi, sen izin vermedin.','Tavla tahtası bile sana acıdı.','Bir dahaki sefere zarı üfleyerek at, belki işe yarar.','Çaylar senden, itiraz yok!','Rakibin sana tavla değil, ders verdi.','Şeşbeş bekledin, yek-dü geldi. Hayat bu.','Pulların kaçacak delik aradı.','Zar atmayı biliyorsun; oynamayı da öğrenince tamamdır.','Kapıyı kapattın ama yanlış evin kapısını.','Sen kırdın, o topladı. Klasik.','Rövanş hakkın var; onurun ise bekleme salonunda.','Bu maçtan sonra zarlarına küsmekte haklısın.','Kaybetmek de bir sanattır ve sen bu işin ustasısın.','Tavla mı oynadın, pul mu dağıttın?','Bugün de pulların izin günündeydi.','Kahveci çırağı seni yenerdi demiyoruz… ama düşünüyoruz.','Bu el tarihe geçti: “Nasıl kaybedilir” bölümüne.','Geçmiş olsun, pulların hâlâ şokta.','Rakibin çayını yudumlarken kazandı.','Zarı sallarken dua etmek de lazımmış.','Pullar yolu bilmiyordu, sen de tarif etmedin.','Bir dahaki ele “bugün benim günüm” diyerek başla. Bugün değildi.','Taktik sağlam, uygulama tatilde.','Endişelenme, şans bir gün sana da uğrar. Belki.','Pulların toplanmayı değil, gezmeyi seçti.','Bu kadar cömert olma; rakibe biraz da mücadele bırak.','Tavlada ilk kural: Pulları eve götür. Not al!','Bugünkü performansın kahvehane duvarına asılacak. Uyarı olarak.','Zarlarını değiştirmeyi düşün. Ya da taktiğini.'];
+var TEASE_MARS=['Mars oldun! Pulların daha evden çıkmamıştı.','Mars… Bu acıyı ancak bir bardak demli çay hafifletir.','Mars yedin; tahtayı kaldırmadan önce bir dakikalık saygı duruşu.','Pulların evi göremeden maç bitti. Mars!','Mars oldun. Bu el kahvehanede yıllarca anlatılır.','Mars! Rakibin topladı, sen hâlâ yoldaydın.'];
+var TEASE_RES=['Pes etmek de cesaret ister… biraz.','Beyaz bayrağı çektin; pullar rahat bir nefes aldı.','Erken teslim oldun, kimse görmeden kaçmak gibi.','Pes ettin ama bu bir strateji, değil mi? Değil mi?'];
+var TEASE_EASY=['Kolay seviyedeki yapay zekâya yenildin. Bunu aramızda tutalım.','Kolay seviye bile seni yendi. Çok şey söylemeye gerek yok.'];
+var teaseOn=true;try{teaseOn=localStorage.getItem('tavla-tease')!=='0'}catch(e){}
+var teaseKey='',teaseText='';
+function pickTease(list){let seen=[];try{seen=JSON.parse(localStorage.getItem('tavla-tease-seen')||'[]')}catch(e){}if(!Array.isArray(seen))seen=[];
+  let pool=list.filter(t=>!seen.includes(t));if(!pool.length)pool=list;const t=pool[Math.floor(Math.random()*pool.length)];
+  seen.push(t);try{localStorage.setItem('tavla-tease-seen',JSON.stringify(seen.slice(-24)))}catch(e){}return t}
+function renderTease(){
+  const el=$('#ovt');const loser=-S.winner;
+  const show=teaseOn&&S.phase==='over'&&S.winner&&(S.mode==='local'||(S.mode==='ai'&&loser===-S.aiColor)||(S.mode==='online'&&S.my===loser));
+  if(!show){el.hidden=true;return}
+  const key=[S.mode,S.code||'',S.gid||0,S.rollId||0,S.winner,S.score.join('-')].join(':');
+  if(key!==teaseKey){teaseKey=key;const list=S.resigned?TEASE_RES:S.pts===2?TEASE_MARS:(S.mode==='ai'&&S.level===1&&Math.random()<.5)?TEASE_EASY:TEASE;teaseText=pickTease(list)}
+  el.textContent=S.mode==='local'?colName(loser)+', '+teaseText.charAt(0).toLocaleLowerCase('tr')+teaseText.slice(1):teaseText;el.hidden=false;
+}
 function renderAgain(matchWon){
   const q=$('#ovq'),y=$('#ovb'),n=$('#ovn'),one=matchWon?'yeni bir maç':'bir el daha';
   y.hidden=false;n.hidden=false;y.disabled=false;y.textContent='Evet, oynayalım';n.textContent='Hayır';
@@ -1437,7 +1492,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=27;
+const APPV=29;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1946,6 +2001,94 @@ function showOffer(from,code){
 }
 $('#offy').onclick=()=>{unlock();$('#offer').hidden=true;clearTimeout(offerT);const t=$('#toast');if(t)t.hidden=true;closeDM();openSets(false);join(offerCode)};
 $('#offn').onclick=()=>{$('#offer').hidden=true;clearTimeout(offerT);if(offerFrom)dmSend(offerFrom,'Şimdi oynayamıyorum, sonra oynayalım.');note('Teklif geri çevrildi.',1800)};
+
+/* ================= RADIO =================
+   Live stations come from the public Radio Browser directory (radio-browser.info), looked up by name when tapped,
+   so a station that changes its stream address keeps working. Only https streams play on the https site. */
+const RB=qs.get('rb')?[qs.get('rb')]:['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
+const R_TR=[['TRT FM','TRT FM','TR'],['TRT Türkü','TRT Türkü','TR'],['TRT Nağme','TRT Nağme','TR'],['TRT Radyo 3','Radyo 3','TR'],['Kral FM','Kral FM','TR'],['Power Türk','Power Türk','TR'],['Joy Türk','Joy Türk','TR'],['Best FM','Best FM','TR'],['Radyo Eksen','Radyo Eksen','TR'],['Virgin Radio','Virgin Radio','TR']];
+const R_WORLD=[['BBC World Service','BBC World Service',''],['FIP · Paris','FIP',''],['Radio Swiss Jazz','Radio Swiss Jazz',''],['Radio Swiss Classic','Radio Swiss Classic',''],['Jazz24','Jazz24',''],['KEXP · Seattle','KEXP',''],['Radio Paradise','Radio Paradise',''],['SomaFM Groove Salad','Groove Salad',''],['Classic FM','Classic FM','GB'],['Radio Nova','Radio Nova','FR']];
+const radio={el:null,hls:null,cur:null,cands:[],ci:0,on:false,tab:'tr',results:[],busy:0};
+try{const sv=JSON.parse(localStorage.getItem('tavla-radio')||'null');if(sv&&typeof sv.label==='string')radio.cur=sv;const t=localStorage.getItem('tavla-rtab');if(['tr','world','search'].includes(t))radio.tab=t}catch(e){}
+let rvol=.6;try{const v=parseFloat(localStorage.getItem('tavla-rvol'));if(v>=0&&v<=1)rvol=v}catch(e){}
+const httpOK=location.protocol==='http:';
+const okStream=x=>x&&typeof x.url_resolved==='string'&&(/^https:\/\//.test(x.url_resolved)||(httpOK&&/^http:\/\//.test(x.url_resolved)))&&x.lastcheckok!==0;
+async function rbGet(path){
+  for(const h of RB){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);const r=await fetch(h+path,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}catch(e){}}
+  throw new Error('rb');
+}
+async function rbSearch(name,cc,limit){
+  const q='/json/stations/search?name='+encodeURIComponent(name)+(cc?'&countrycode='+cc:'')+'&hidebroken=true&order=clickcount&reverse=true&limit='+(limit||12);
+  const list=await rbGet(q);return Array.isArray(list)?list.filter(okStream):[];
+}
+const nativeHls=()=>{try{return !!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl')}catch(e){return false}};
+let hlsLib=null;
+function loadHls(){if(hlsLib)return hlsLib;hlsLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';sc.onload=()=>window.Hls?ok(window.Hls):no();sc.onerror=no;document.head.append(sc)});return hlsLib}
+function rStatus(t){$('#radstat').textContent=t;$('#rmstat').textContent=t}
+function rRender(){
+  const c=radio.cur;$('#radname').textContent=c?c.label:'Kapalı';
+  $('#rplay').textContent=radio.on?'Durdur':'Çal';$('#rplay').disabled=!c;
+  if(!radio.on&&!radio.busy)rStatus(c?'Durduruldu':'Bir istasyon seçin');
+  $('#rmini').hidden=!radio.on&&!radio.busy;$('#rmname').textContent=c?c.label:'Radyo';
+  document.querySelector('#rmini .eq').classList.toggle('off',!radio.on);
+  document.querySelectorAll('#rtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===radio.tab));
+  $('#rsearch').hidden=radio.tab!=='search';
+  const box=$('#rlist');box.replaceChildren();
+  const items=radio.tab==='tr'?R_TR.map(([l,n,cc])=>({label:l,name:n,cc})):radio.tab==='world'?R_WORLD.map(([l,n,cc])=>({label:l,name:n,cc})):radio.results;
+  if(radio.tab==='search'&&!items.length){const p=document.createElement('p');p.className='note';p.textContent=radio.searching?'Aranıyor…':radio.searched?'Sonuç bulunamadı.':'Dünyanın her yerinden istasyon arayabilirsiniz.';box.append(p)}
+  for(const it of items){const b=document.createElement('button');b.type='button';b.textContent=it.label;
+    if(it.sub){const sm=document.createElement('small');sm.textContent=it.sub;b.append(sm)}
+    b.setAttribute('aria-pressed',!!(c&&c.label===it.label&&(radio.on||radio.busy)));
+    b.onclick=()=>{unlock();radioPick(it)};box.append(b)}
+}
+function rSave(){try{localStorage.setItem('tavla-radio',JSON.stringify(radio.cur))}catch(e){}}
+function rStopEl(){try{if(radio.hls){radio.hls.destroy();radio.hls=null}}catch(e){}if(radio.el){try{radio.el.pause();radio.el.removeAttribute('src');radio.el.load()}catch(e){}}}
+function radioStop(){radio.busy=0;radio.on=false;rStopEl();try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}rRender()}
+async function radioPick(it){
+  if(radio.cur&&radio.cur.label===it.label&&(radio.on||radio.busy)){radioStop();return}
+  radio.cur={label:it.label,name:it.name||it.label,cc:it.cc||'',url:it.url||'',hls:it.hls?1:0,uuid:it.uuid||''};rSave();radioStart();
+}
+async function radioStart(){
+  const c=radio.cur;if(!c)return;const my=++radio.busy;radio.on=false;rStopEl();rStatus('Bağlanıyor…');rRender();
+  let cands=[];
+  if(c.url)cands.push({url_resolved:c.url,hls:c.hls,stationuuid:c.uuid});
+  try{const found=await rbSearch(c.name,c.cc);for(const f of found)if(!cands.some(x=>x.url_resolved===f.url_resolved))cands.push(f)}catch(e){if(!cands.length){if(my===radio.busy){radio.busy=0;rStatus('Radyo dizinine ulaşılamadı. İnternet bağlantınızı kontrol edin.');rRender()}return}}
+  if(my!==radio.busy)return;
+  cands.sort((a,b)=>(a.hls?1:0)-(b.hls?1:0));
+  if(!cands.length){radio.busy=0;rRender();rStatus('Bu istasyonun şu an çalan bir yayını bulunamadı.');return}
+  for(const x of cands){if(my!==radio.busy)return;if(await rTry(x,my)){radio.busy=0;radio.on=true;c.url=x.url_resolved;c.hls=x.hls?1:0;c.uuid=x.stationuuid||c.uuid;rSave();rStatus('Çalıyor');rRender();
+      if(x.stationuuid)rbGet('/json/url/'+encodeURIComponent(x.stationuuid)).catch(()=>{});
+      try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:c.label,artist:'Tavla · Radyo'});navigator.mediaSession.playbackState='playing'}}catch(e){}
+      return}}
+  if(my===radio.busy){radio.busy=0;c.url='';rSave();rRender();rStatus('Bu istasyon şu an açılamadı; başka bir istasyon deneyin.')}
+}
+function rTry(x,my){
+  return new Promise(async res=>{
+    rStopEl();if(!radio.el){radio.el=new Audio();radio.el.preload='none';
+      radio.el.addEventListener('waiting',()=>{if(radio.on)rStatus('Yükleniyor…')});
+      radio.el.addEventListener('playing',()=>{if(radio.on)rStatus('Çalıyor')});
+      radio.el.addEventListener('error',()=>{if(radio.on&&!radio.busy){radio.on=false;rRender();rStatus('Yayın kesildi. Yeniden denemek için Çal’a dokunun.')}})}
+    const a=radio.el;a.volume=rvol;let done=false;const fin=v=>{if(done)return;done=true;clearTimeout(t);a.removeEventListener('playing',okH);a.removeEventListener('error',bad);res(v&&my===radio.busy)};
+    const okH=()=>fin(true),bad=()=>fin(false);const t=setTimeout(()=>fin(false),15000);
+    a.addEventListener('playing',okH);a.addEventListener('error',bad);
+    try{
+      if(x.hls&&!nativeHls()){const H=await loadHls();if(!H.isSupported())return fin(false);radio.hls=new H({lowLatencyMode:false});radio.hls.on(H.Events.ERROR,(e,d)=>{if(d&&d.fatal)bad()});radio.hls.loadSource(x.url_resolved);radio.hls.attachMedia(a)}
+      else a.src=x.url_resolved;
+      const pr=a.play();if(pr&&pr.catch)pr.catch(()=>fin(false));
+    }catch(e){fin(false)}
+  });
+}
+$('#rplay').onclick=()=>{unlock();if(radio.on||radio.busy)radioStop();else radioStart()};
+$('#rmbtn').onclick=()=>radioStop();
+$('#rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;radio.tab=b.dataset.v;try{localStorage.setItem('tavla-rtab',radio.tab)}catch(x){}rRender();if(radio.tab==='search')setTimeout(()=>{try{$('#rq').focus()}catch(x){}},50)});
+$('#rsearch').addEventListener('submit',async e=>{e.preventDefault();const q=$('#rq').value.trim().slice(0,60);if(q.length<2)return;radio.searching=true;radio.results=[];rRender();
+  try{const list=await rbSearch(q,'',30);const seen=new Set();radio.results=list.filter(x=>{const k=(x.name||'').trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,20)
+    .map(x=>({label:(x.name||'').trim().slice(0,40),name:(x.name||'').trim(),cc:x.countrycode||'',url:x.url_resolved,hls:x.hls,uuid:x.stationuuid,sub:[x.countrycode,(x.tags||'').split(',')[0]].filter(Boolean).join(' · ').slice(0,24)}))}
+  catch(x){radio.results=[];note('Radyo dizinine ulaşılamadı.',2200)}
+  radio.searching=false;radio.searched=true;rRender()});
+$('#rvol').value=String(rvol);$('#rvol').addEventListener('input',e=>{rvol=Math.max(0,Math.min(1,parseFloat(e.target.value)||0));if(radio.el)radio.el.volume=rvol;try{localStorage.setItem('tavla-rvol',String(rvol))}catch(x){}});
+try{if(navigator.mediaSession){navigator.mediaSession.setActionHandler('play',()=>radioStart());navigator.mediaSession.setActionHandler('pause',()=>radioStop());navigator.mediaSession.setActionHandler('stop',()=>radioStop())}}catch(e){}
+rRender();
 /* ================= BOOT ================= */
 const booted=load();S.startKey=pkey(S.P);if(!booted)S.mode='ai';render();
 gateReady.then(()=>{if(booted){if(S.phase==='roll'&&who(S.turn)==='ai')setTimeout(aiRoll,700)}else newMatch()});
