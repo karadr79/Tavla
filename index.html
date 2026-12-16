@@ -249,6 +249,14 @@ body.shk{animation:shk .55s ease}
 @keyframes eq{0%,100%{height:4px}50%{height:15px}}
 @media(prefers-reduced-motion:reduce){.eq i{animation:none;height:8px}}
 @media (orientation:landscape) and (max-height:600px){.rnow{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.rnow small{display:none}#rmore{grid-column:1/-1}}
+
+/* Ayarlar drawer: the page behind stops scrolling, and the drawer's own scrollbar is slim and sits in its own lane, clear of the cards */
+html.noscroll,html.noscroll body{overflow:hidden}
+.sheet,.panel{scrollbar-width:thin;scrollbar-color:rgba(168,124,40,.55) transparent}
+.sheet::-webkit-scrollbar,.panel::-webkit-scrollbar{width:8px}
+.sheet::-webkit-scrollbar-track,.panel::-webkit-scrollbar-track{background:transparent}
+.sheet::-webkit-scrollbar-thumb,.panel::-webkit-scrollbar-thumb{background:rgba(168,124,40,.5);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+@media (min-width:1000px){.sheet{scrollbar-gutter:stable;padding-right:10px;padding-left:16px}.panel{scrollbar-gutter:stable;padding-right:6px}}
 </style>
 
 </head>
@@ -1318,7 +1326,7 @@ async function aiMove(){
 }
 
 /* ================= SETTINGS SHEET ================= */
-function openSets(on){const el=$('#sets');el.classList.toggle('open',on);if(on){const x=$('#setx');try{x.focus({preventScroll:true})}catch(e){}}}
+function openSets(on){const el=$('#sets');el.classList.toggle('open',on);document.documentElement.classList.toggle('noscroll',!!on);if(on){const x=$('#setx');try{x.focus({preventScroll:true})}catch(e){}}}
 $('#setb').onclick=()=>openSets(true);
 $('#setx').onclick=()=>openSets(false);
 $('#sets').addEventListener('click',e=>{const b=e.target.closest('#mode button,#newm,#rooms button.pri');if(!b)return;if(b.id==='newm'||b.closest('#rooms')||b.dataset.v==='ai'||b.dataset.v==='local')setTimeout(()=>openSets(false),120)});
@@ -1490,7 +1498,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=31;
+const APPV=32;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
