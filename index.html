@@ -74,6 +74,12 @@ input{font:600 18px Figtree,sans-serif;letter-spacing:.15em;text-transform:upper
 details summary{cursor:pointer;font-weight:700;min-height:28px}
 details p,details li{color:var(--mut);font-size:15px}
 details ul{padding-left:18px;margin:6px 0}
+#resq{position:absolute;inset:0;display:grid;place-items:center;background:var(--scrim);border-radius:2%;z-index:6}
+#resq .box{background:linear-gradient(var(--box1),var(--box2));border:1px solid #c8432f;border-radius:20px;padding:22px 24px;text-align:center;max-width:min(92%,440px);box-shadow:0 20px 40px rgba(0,0,0,.5)}
+#resq h3{font:400 clamp(24px,4.5vw,36px)/1.1 Marcellus,serif;margin:0 0 6px}
+#resq p{margin:0 0 14px}
+.rbtns{display:grid;gap:8px}
+#resb{color:#e8907f}:root[data-mode=light] #resb{color:#a8321f}
 #over{position:absolute;inset:0;display:grid;place-items:center;background:var(--scrim);border-radius:2%}
 #over .box{background:linear-gradient(var(--box1),var(--box2));border:1px solid #e2b45c;border-radius:20px;padding:26px 30px;text-align:center;max-width:88%;box-shadow:0 20px 40px rgba(0,0,0,.5)}
 #over h3{font:400 clamp(30px,7vw,64px)/1.05 Marcellus,serif;margin:0 0 6px;color:var(--goldtx)}
@@ -219,6 +225,12 @@ details ul{padding-left:18px;margin:6px 0}
       <g id="fly" pointer-events="none"></g>
     </svg>
     <div id="toast" hidden role="status"></div>
+    <div id="resq" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="resh">
+      <h3 id="resh">Pes etmek mi?</h3>
+      <p id="resp">Oyunu bitirmek için kabul edeceğiniz sonucu seçin.</p>
+      <div class="rbtns"><button id="res1" class="pri">Yenilgiyi kabul et · 1 sayı</button><button id="res2">Marsı kabul et · 2 sayı</button><button id="resx">Vazgeç</button></div>
+      <p class="note" id="resn"></p>
+    </div></div>
     <div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><button id="ovb" class="pri">Yeni oyun</button></div></div>
   </section>
 
@@ -226,7 +238,7 @@ details ul{padding-left:18px;margin:6px 0}
     <div class="card status">
       <p id="msg">Hoş geldiniz</p>
       <p id="sub"></p>
-      <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button></div>
+      <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
     </div>
     <div class="card">
       <div class="pl" id="plw"><span class="disc w"></span><span><span class="nm" id="nmw">Beyaz</span><br><span class="pip" id="pipw"></span></span><span id="dw"></span><span class="sc" id="scw">0</span></div>
@@ -666,6 +678,7 @@ function panel(){
   $('#plb').classList.toggle('on',S.turn===-1&&(S.phase==='roll'||S.phase==='move'));
   $('#target').textContent=S.target===1?'Tek oyun':S.target+' sayıya maç · mars 2 sayı';
   const act=$('#act'),un=$('#undo');const me=who(S.turn)==='me';
+  $('#resb').hidden=!resigner();if(!resigner())$('#resq').hidden=true;
   act.disabled=true;un.disabled=!(S.phase==='move'&&me&&S.undo.length&&!S.busy);
   let m='',sub='';
   if(S.phase==='idle'){m='Hazır';act.textContent='Başla';act.disabled=S.mode==='online'}
@@ -684,7 +697,7 @@ function panel(){
       if(left>0)act.textContent='Onayla';
     }else if(who(S.turn)==='ai'){m=S.think?'Yapay zekâ düşünüyor…':'Yapay zekâ oynuyor';sub='Zar: '+S.dice2.join(' · ')}
     else{m='Rakip oynuyor';sub='Zar: '+S.dice2.join(' · ')}
-  }else if(S.phase==='over'){m=nameOf(S.winner)+(S.mode==='ai'&&S.winner!==S.aiColor?' kazandınız':S.mode==='online'&&S.winner===S.my?' kazandınız':' kazandı');sub=S.pts===2?'Mars! 2 sayı':'1 sayı';act.textContent='Yeni oyun';act.disabled=S.mode==='online'&&!S.my}
+  }else if(S.phase==='over'){m=nameOf(S.winner)+(S.mode==='ai'&&S.winner!==S.aiColor?' kazandınız':S.mode==='online'&&S.winner===S.my?' kazandınız':' kazandı');sub=(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti · ':S.resigned===(S.mode==='ai'?-S.aiColor:S.my)?'Pes ettiniz · ':'Rakip pes etti · '):'')+(S.pts===2?'Mars! 2 sayı':'1 sayı');act.textContent='Yeni oyun';act.disabled=S.mode==='online'&&!S.my}
   if(S.flash){sub=S.flash}
   $('#msg').textContent=m;$('#sub').textContent=sub;
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.mode));
@@ -698,7 +711,7 @@ function panel(){
   if(S.phase==='over'){ov.hidden=false;const matchWon=S.score[ci(S.winner)]>=S.target;
     const iWon=S.mode==='ai'?S.winner!==S.aiColor:S.mode==='online'?S.winner===S.my:true;
     $('#ovh').textContent=iWon?'Suyi Verunn!':'Kaybettiniz';
-    $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
+    $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?'Rakip pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
     $('#ovb').textContent=matchWon?'Yeni maç':'Sonraki oyun';
     $('#ovb').disabled=S.mode==='online'&&!S.my;
   }else ov.hidden=true;
@@ -739,7 +752,7 @@ async function animDice(){
 /* ================= FLOW ================= */
 function newMatch(){S.score=[0,0];newGame()}
 async function newGame(){
-  S.lastShow=null;S.P=startPos();S.startKey=pkey(S.P);S.T=null;S.sel=null;S.undo=[];S.winner=0;S.pts=0;S.dice2=[];S.flash='';S.last=null;
+  S.lastShow=null;S.P=startPos();S.startKey=pkey(S.P);S.T=null;S.sel=null;S.undo=[];S.winner=0;S.pts=0;S.resigned=0;S.dice2=[];S.flash='';S.last=null;
   if(S.mode==='online'){if(!S.my)return}
   await opening();
 }
@@ -809,8 +822,39 @@ function endTurn(){
   render();save();
   if(who(S.turn)==='ai')setTimeout(aiRoll,650);
 }
+/* ---- resign: the player on turn may concede a single game (1) or a gammon/mars (2) */
+function resigner(){
+  if(!(S.phase==='roll'||S.phase==='move')||S.busy||who(S.turn)!=='me')return 0;
+  return S.turn;
+}
+function singleAllowed(c){ // a plain loss is not offered when a mars is already all but certain
+  return !(S.P.off[ci(c)]===0&&S.P.off[ci(-c)]>=8);
+}
+function openResign(on){
+  const c=resigner();if(on&&!c)return;
+  $('#resq').hidden=!on;if(!on)return;
+  const one=singleAllowed(c);$('#res1').disabled=!one;
+  $('#resh').textContent=S.mode==='local'?colName(c)+' pes ediyor mu?':'Pes etmek mi?';
+  $('#resn').textContent=one?(S.P.off[ci(c)]>0?'Taş topladığınız için mars olamazsınız; yenilgi 1 sayı.':''):'Rakip taşlarının çoğunu topladı, siz hiç toplamadınız: yalnızca mars kabul edilebilir.';
+  $('#res2').hidden=S.P.off[ci(c)]>0;
+  try{(one?$('#res1'):$('#res2')).focus({preventScroll:true})}catch(e){}
+}
+function resign(pts){
+  const c=resigner();if(!c)return;if(pts===1&&!singleAllowed(c))return;
+  if(pts===2&&S.P.off[ci(c)]>0)pts=1;
+  $('#resq').hidden=true;GEN++;
+  S.resigned=c;S.winner=-c;S.pts=pts;S.score[ci(-c)]+=pts;S.phase='over';S.T=null;S.dice2=[];S.sel=null;S.undo=[];S.last=[];S.lastShow=null;S.busy=false;
+  if(S.mode==='online'){S.seq++;push(true)}
+  render();save();play('hit');
+}
+$('#resb').onclick=()=>openResign(true);
+$('#resx').onclick=()=>openResign(false);
+$('#res1').onclick=()=>resign(1);
+$('#res2').onclick=()=>resign(2);
+$('#resq').addEventListener('click',e=>{if(e.target.id==='resq')openResign(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#resq').hidden)openResign(false)});
 function finish(c){
-  S.winner=c;S.pts=S.P.off[ci(-c)]===0?2:1;S.score[ci(c)]+=S.pts;S.phase='over';S.T=null;S.dice2=[];
+  S.resigned=0;S.winner=c;S.pts=S.P.off[ci(-c)]===0?2:1;S.score[ci(c)]+=S.pts;S.phase='over';S.T=null;S.dice2=[];
   if(S.mode==='online'){S.seq++;push(true)}
   render();save();sWin();
 }
@@ -988,7 +1032,7 @@ function renderRooms(){
 }
 function setPeer(on,text){const el=$('#peer');el.replaceChildren();const d=document.createElement('span');d.className='dot'+(on?' on':'');el.append(d,document.createTextNode(text||(on?'Rakip bağlı':'Rakip bağlı değil')))}
 function err(t){$('#onerr').textContent=t||''}
-function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId}}
+function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,res:S.resigned||0}}
 function send(m){try{if(conn&&conn.open)conn.send(m)}catch(e){}}
 function push(withMoves){
   if(!S.code)return;
@@ -1015,7 +1059,7 @@ async function applyOne(st){
   S.seq=st.seq;S.P={b:st.P.b.map(Number),bar:st.P.bar.map(Number),off:st.P.off.map(Number)};S.turn=st.turn===-1?-1:1;
   S.phase=['wait','opening','roll','move','over'].includes(st.phase)?st.phase:'wait';
   S.dice2=Array.isArray(st.dice)?st.dice.map(Number).slice(0,2):[];S.open=Array.isArray(st.open)?st.open.map(Number):null;
-  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;
+  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;S.resigned=st.res===1?1:st.res===-1?-1:0;
   S.startKey=pkey(S.P);S.sel=null;S.undo=[];
   if(S.phase==='opening'&&isMe(st.lastBy)){S.phase='wait'} // an opening roll interrupted by closing the app: roll it again
   if(S.phase==='move'&&S.dice2.length===2)S.T=setupTurn(S.P,S.turn,S.dice2[0],S.dice2[1]);else S.T=null;
@@ -1023,7 +1067,7 @@ async function applyOne(st){
   S.flash=(S.phase==='opening'&&!mine)?'Başlangıç zarları atılıyor…':'';
   render();
   if(S.phase==='move'&&who(S.turn)==='me')afterRoll();
-  if(S.phase==='over'&&!mine&&diceNew===false&&moves.length)sWin();
+  if(S.phase==='over'&&!mine&&diceNew===false&&(moves.length||S.resigned))sWin();
   maybeOpen();
 }
 async function maybeOpen(){if(S.phase==='wait'&&S.my===1&&S.players.b&&!S.busy&&conn&&conn.open){await wait(400);if(S.phase==='wait'&&S.code)opening()}}

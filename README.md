@@ -1,38 +1,26 @@
-TAVLA - telefona kurulabilen web uygulaması
-=============================================
+# Tavla
 
-Hesap gerekmez. Yapay zekâya karşı ve aynı cihazda iki kişi internetsiz de oynanır.
-Çevrim içi oyunda iki telefon oda koduyla doğrudan birbirine bağlanır (PeerJS'in
-ücretsiz bağlantı sunucusu kullanılır; kayıt ya da anahtar gerekmez).
+## ▶ [Oyna: karadr79.github.io/Tavla](https://karadr79.github.io/Tavla/)
 
-YAYINLAMA (ücretsiz, bir kez)
-----------------------------
-Bu klasördeki dosyaların hepsini birlikte, HTTPS sunan ücretsiz bir barındırmaya koyun.
-Örnek - GitHub Pages:
-  1. github.com'da ücretsiz hesap açın, "tavla" adında herkese açık bir depo oluşturun.
-  2. "Add file > Upload files" ile bu klasördeki TÜM dosyaları yükleyin (index.html en üstte olmalı).
-  3. Settings > Pages > Branch: main / (root) > Save.
-  4. Birkaç dakika sonra adresiniz hazır olur: https://KULLANICIADINIZ.github.io/tavla/
-Netlify ya da Cloudflare Pages da aynı şekilde çalışır (klasörü yüklemeniz yeterli).
+Ceviz tahtada tam kurallı tavla. Hesap gerekmez, ücretsizdir.
 
-TELEFONA KURMA
---------------
-iPhone : Safari'de adresi açın > Paylaş > Ana Ekrana Ekle.
-Android: Chrome'da adresi açın > menü > Uygulamayı yükle (ya da sayfadaki "Uygulamayı yükle" düğmesi).
+- **Yapay zekâya karşı** (kolay, orta, zor). İnternetsiz de oynanır.
+- **Aynı cihazda** iki kişi.
+- **Çevrim içi:** Oda kurun, 5 harfli kodu arkadaşınıza gönderin; o da kodu girip katılsın. Oyun içinde sohbet edebilirsiniz.
+- Pulları sürükleyerek ya da dokunarak oynayın. Mars, maç skoru, pes etme (yenilgi ya da mars kabulü), açık, koyu ve otomatik tema seçenekleri var.
 
-GÜNCELLEME
-----------
-index.html'i değiştirdiğinizde sw.js içindeki VERSION değerini artırın (ör. tavla-v2),
-böylece kurulu uygulamalar yeni sürümü alır.
+## Telefona kurma
 
-NOTLAR
-------
-- Oda ve oyun durumu iki telefonda da saklanır; oda, kuran kişi silene kadar kalır.
-  İkiniz de uygulamayı açtığınızda otomatik yeniden bağlanırsınız.
-- Kurucu odayı rakip çevrim dışıyken silerse, rakibin listesinde oda kalır; o da "Kaldır" ile silebilir.
-- Uygulamanın verileri telefondaki tarayıcı verilerinde tutulur; tarayıcı verilerini silmek odaları da siler.
+- **iPhone:** Safari'de [oyunu açın](https://karadr79.github.io/Tavla/) → Paylaş → **Ana Ekrana Ekle**
+- **Android:** Chrome'da [oyunu açın](https://karadr79.github.io/Tavla/) → menü → **Uygulamayı yükle**
 
-LİSANSLAR
----------
-Ses kayıtları: @3d-dice/dice-box-threejs (MIT, Copyright (c) 2022 3D Dice),
-@fastmotion/sfx (CC0). Bağlantı kütüphanesi: PeerJS (MIT, Copyright (c) 2015 Michelle Bu and Eric Zhang).
+Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
+
+## Güncelleme notu (geliştirici için)
+
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v7`); kurulu uygulamalar yeni sürümü böyle alır.
+
+## Lisanslar
+
+- Ses kayıtları: [@3d-dice/dice-box-threejs](https://github.com/3d-dice/dice-box-threejs) (MIT, © 2022 3D Dice), @fastmotion/sfx (CC0)
+- Bağlantı kütüphanesi: [PeerJS](https://github.com/peers/peerjs) (MIT, © 2015 Michelle Bu ve Eric Zhang)
