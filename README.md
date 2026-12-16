@@ -19,9 +19,9 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 
 ## Güncelleme notu (geliştirici için)
 
-`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v10`); kurulu uygulamalar yeni sürümü böyle alır.
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v11`); kurulu uygulamalar yeni sürümü böyle alır.
 
 ## Lisanslar
 
 - Ses kayıtları: [@3d-dice/dice-box-threejs](https://github.com/3d-dice/dice-box-threejs) (MIT, © 2022 3D Dice), @fastmotion/sfx (CC0)
-- Bağlantı: [MQTT.js](https://github.com/mqttjs/MQTT.js) (MIT); mesajlar herkese açık EMQX ve HiveMQ sunucuları üzerinden iletilir
+- Bağlantı: [MQTT.js](https://github.com/mqttjs/MQTT.js) (MIT); mesajlar herkese açık EMQX, HiveMQ, Eclipse sunucuları ve ntfy.sh üzerinden iletilir

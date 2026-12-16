@@ -91,6 +91,7 @@ details ul{padding-left:18px;margin:6px 0}
 .die{transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.pulse,.rolling{animation:none}}
 /* in-game chat */
+#diag{margin-top:8px}#diag summary{font-size:14px;color:var(--mut)}#diagl{display:grid;gap:4px;margin-top:6px;font-size:13px;color:var(--mut)}#diagl b{color:var(--ink);font-weight:600}
 #chats{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 .csheet{width:min(560px,100%);height:min(78svh,640px);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding-bottom:max(8px,env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 @media(min-width:1000px){#chats{justify-content:flex-end;align-items:stretch;background:rgba(0,0,0,.2)}.csheet{width:380px;height:100%;border-radius:0}}
@@ -274,6 +275,7 @@ details ul{padding-left:18px;margin:6px 0}
         <h2>Oda kodu</h2>
         <div class="code" id="cd"></div>
         <p class="note" id="peer"><span class="dot"></span>Bağlanıyor…</p>
+        <details id="diag"><summary>Bağlantı durumu</summary><div id="diagl"></div></details>
         <div class="row" style="margin-top:12px"><button id="lv" style="flex:1 1 140px">Oda listesine dön</button><button id="del" style="flex:1 1 140px">Odayı sil</button></div>
         <p class="note">Oda siz silene kadar kalır. Uygulamayı kapatıp açınca kaldığınız yerden devam edersiniz; ikiniz de uygulamayı açınca otomatik bağlanırsınız.</p>
       </div>
@@ -290,8 +292,8 @@ details ul{padding-left:18px;margin:6px 0}
         <li>Hamle bitince zarlara ya da Onayla’ya dokunun; o ana kadar Geri al serbest.</li>
         <li>Telefona kurmak için: iPhone’da Safari’de Paylaş → Ana Ekrana Ekle; Android’de Chrome menüsü → Uygulamayı yükle.</li>
       </ul>
-      <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: MQTT.js (MIT) ve herkese açık EMQX ile HiveMQ sunucuları.</p>
-      <p class="note">Sürüm 9</p>
+      <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: MQTT.js (MIT); herkese açık EMQX, HiveMQ, Eclipse sunucuları ve ntfy.sh.</p>
+      <p class="note" id="appv"></p>
     </details>
      </div>
     </div>
@@ -1046,7 +1048,13 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const BROKERS=qs.get('broker')?[qs.get('broker')]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const APPV=10;
+// three public MQTT brokers (one on port 443, which almost no network blocks) ...
+const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
+// ... plus ntfy.sh over plain HTTPS (port 443) as an independent second path; it also keeps 12 h of history
+const NTFY=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
+let ntfyES=null,ntfyState='kapalı',ntfyMax=0,peerVer=0,ntfyPubOK=null;
 const NS='tavla-krd7/v1/';
 let clients=[],myRooms=[],lastPeer=0,freshRoom=false,statusT=null,pingT=null,noRoomT=null,enteredAt=0;
 const dbReady=()=>!!window.mqtt;
@@ -1082,9 +1090,36 @@ function err(t){$('#onerr').textContent=t||''}
 function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,res:S.resigned||0}}
 const topic=t=>NS+S.code+'/'+t;
 const connected=()=>clients.filter(c=>c.connected);
+const anyLink=()=>connected().length>0||ntfyState==='bağlı';
+const ntopic=()=>'tavla-krd7-v1-'+S.code;
 function pub(t,obj,retain,only){
   if(!S.code)return;const msg=obj===null?'':JSON.stringify(obj);
   for(const c of only?[only]:clients){try{c.publish(topic(t),msg,{qos:1,retain:!!retain})}catch(e){}}
+  if(!only&&NTFY&&t!=='ping'&&t!=='chatlog'&&obj!==null)npub(t,obj);
+}
+function npub(t,obj){ // text/plain POST: a "simple" CORS request, no preflight
+  if(!S.code)return;
+  fetch(NTFY+ntopic(),{method:'POST',body:JSON.stringify({k:t,d:obj,f:myId,v:APPV})}).then(r=>{ntfyPubOK=r.ok;diag()}).catch(()=>{ntfyPubOK=false;diag()});
+}
+function ntfyConnect(){
+  if(!NTFY||!window.EventSource||!S.code)return;
+  const code=S.code;try{ntfyES&&ntfyES.close()}catch(e){}
+  ntfyState='bağlanıyor';ntfyMax=0;let replayDone=false,best=null,bestT=null;
+  const es=new EventSource(NTFY+ntopic()+'/sse?since=12h');ntfyES=es;
+  es.onopen=()=>{if(ntfyES!==es)return;ntfyState='bağlı';status();diag();
+    // after the history has replayed, make sure ntfy also holds our newest state
+    setTimeout(()=>{if(ntfyES!==es||S.code!==code)return;replayDone=true;const st=lsGet('tavla-st-'+code,null);if(validState(st)&&ntfyMax<st.seq)npub('state',st)},3000)};
+  es.onerror=()=>{if(ntfyES!==es)return;ntfyState=es.readyState===2?'bağlanamadı':'bağlanıyor';status();diag();
+    if(es.readyState===2)setTimeout(()=>{if(ntfyES===es&&S.code===code)ntfyConnect()},5000)};
+  es.onmessage=e=>{if(ntfyES!==es||S.code!==code)return;let w,m;try{w=JSON.parse(e.data);m=JSON.parse(w.message)}catch(x){return}
+    if(!m||typeof m!=='object'||typeof m.k!=='string')return;
+    if(typeof m.f==='string'&&!isMe(m.f)){const t=(+w.time||0)*1000;if(Date.now()-t<45000)lastPeer=Math.max(lastPeer,t);if(+m.v)peerVer=+m.v}
+    if(m.k==='state'&&m.d&&+m.d.seq<1e15)ntfyMax=Math.max(ntfyMax,+m.d.seq||0);
+    const live=(+w.time||0)*1000>enteredAt-5000;
+    // history replay: only the newest state matters, apply it once instead of re-animating the whole game
+    if(m.k==='state'&&!live&&m.d&&!m.d.deleted){if(!best||+m.d.seq>+best.seq)best=m.d;clearTimeout(bestT);bestT=setTimeout(()=>{if(ntfyES===es&&best){const b=best;best=null;handle('state',b,null,false)}},700);return}
+    handle(m.k,m.d,null,live);
+  };
 }
 function push(withMoves){
   if(!S.code)return;
@@ -1136,23 +1171,35 @@ function onMsg(client,t,buf){
   const kind=t.slice((NS+code+'/').length);
   const txt=typeof buf==='string'?buf:new TextDecoder().decode(buf);
   if(!txt)return;let m;try{m=JSON.parse(txt)}catch(e){return}
-  if(!m||typeof m!=='object')return;
+  handle(kind,m,client,true);
+}
+function handle(kind,m,client,live){
+  const code=S.code;if(!code||!m||typeof m!=='object')return;
   if(kind==='state'){
-    client.seenSeq=Math.max(client.seenSeq||0,+m.seq||0);
+    if(client)client.seenSeq=Math.max(client.seenSeq||0,+m.seq||0);
     if(m.deleted){if(S.role==='b'){forgetRoom(code);backToList(false);err('Oda, kuran kişi tarafından silindi.')}return}
     clearTimeout(noRoomT);
-    if(validState(m)){if(m.seq>S.seq)applyRemote(m);else if(m.seq<S.seq)pub('state',lsGet('tavla-st-'+code,stateOut()),true,client)}
+    if(validState(m)){if(m.seq>S.seq)applyRemote(m);else if(m.seq<S.seq&&client)pub('state',lsGet('tavla-st-'+code,stateOut()),true,client)}
   }else if(kind==='ping'){
     if(typeof m.id!=='string'||isMe(m.id))return;
-    lastPeer=Date.now();status();
-    if(m.hi)pub('ping',{id:myId,ts:Date.now()},false);
-  }else if(kind==='chat'){if(m.m)chatMerge([m.m],true)}
+    lastPeer=Date.now();if(+m.v)peerVer=+m.v;status();
+    if(m.hi)pub('ping',{id:myId,v:APPV,ts:Date.now()},false);
+  }else if(kind==='chat'){if(m.m)chatMerge([m.m],live)}
   else if(kind==='chatlog'){if(Array.isArray(m.list))chatMerge(m.list.slice(-60),false)}
+}
+function diag(){
+  const box=$('#diagl');if(!box)return;box.replaceChildren();
+  const row=(name,val)=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=name+': ';d.append(b,document.createTextNode(val));box.append(d)};
+  for(const c of clients){let h='';try{h=new URL(c.options&&c.options.href||'').hostname}catch(e){}const name=BNAMES[c.options&&c.options.hostname]||BNAMES[h]||(c.options&&c.options.hostname)||'Sunucu';row(name,c.connected?'bağlı':c.reconnecting?'yeniden bağlanıyor':'bağlanamadı')}
+  if(NTFY)row('ntfy (HTTPS)',ntfyState+(ntfyPubOK===false?' · gönderim başarısız':''));
+  row('Uygulamanız','Sürüm '+APPV);
+  row('Rakip',lastPeer?('görüldü, '+Math.max(0,Math.round((Date.now()-lastPeer)/1000))+' sn önce'+(peerVer?' · Sürüm '+peerVer:' · eski sürüm olabilir')):'henüz görülmedi — arkadaşınızın Ayarlar’ında “Sürüm '+APPV+'” yazmalı');
 }
 function status(){
   if(!S.code)return;
-  const on=connected().length>0,peer=Date.now()-lastPeer<40000;
-  if(!on){setPeer(false,'Sunucuya bağlanılıyor…');return}
+  diag();
+  const on=anyLink(),peer=Date.now()-lastPeer<40000;
+  if(!on){setPeer(false,clients.length&&clients.every(c=>!c.connected&&!c.reconnecting)&&ntfyState==='bağlanamadı'?'Sunuculara ulaşılamıyor; internet bağlantınızı kontrol edin':'Sunucuya bağlanılıyor…');return}
   if(peer)setPeer(true,'Rakip bağlı');
   else if(S.role==='w')setPeer(false,S.players.b?'Rakip şu an çevrim dışı; hamleniz ona iletilir':'Rakip bekleniyor');
   else setPeer(false,S.players.w?'Oda sahibi şu an çevrim dışı; hamleniz ona iletilir':'Oda aranıyor…');
@@ -1165,7 +1212,7 @@ function connectAll(){
     c.seenSeq=0;clients.push(c);
     c.on('connect',()=>{if(S.code!==code)return;err('');
       c.subscribe([topic('state'),topic('ping'),topic('chat'),topic('chatlog')],{qos:1},()=>{
-        pub('ping',{id:myId,hi:1,ts:Date.now()},false,c);
+        pub('ping',{id:myId,v:APPV,hi:1,ts:Date.now()},false,c);
         if(freshRoom){const st=lsGet('tavla-st-'+code,null);if(validState(st))pub('state',st,true,c)} // a brand-new room: nothing to overwrite, publish at once
         // after the retained state has had time to arrive, make sure this broker has our newest copy
         setTimeout(()=>{if(S.code!==code||!c.connected)return;const st=lsGet('tavla-st-'+code,null);if(validState(st)&&(c.seenSeq||0)<st.seq)pub('state',st,true,c)},2500);
@@ -1175,7 +1222,8 @@ function connectAll(){
     c.on('message',(t,buf)=>onMsg(c,t,buf));
     c.on('close',status);c.on('offline',status);c.on('error',()=>{});
   }
-  clearInterval(pingT);pingT=setInterval(()=>{if(S.code)pub('ping',{id:myId,ts:Date.now()},false)},15000);
+  ntfyConnect();
+  clearInterval(pingT);pingT=setInterval(()=>{if(S.code)pub('ping',{id:myId,v:APPV,ts:Date.now()},false)},15000);
   clearInterval(statusT);statusT=setInterval(status,5000);
   if(S.role==='b'&&!validState(lsGet('tavla-st-'+code,null))){clearTimeout(noRoomT);noRoomT=setTimeout(()=>{if(S.code===code&&S.seq===0&&connected().length)err('Bu kodla oda bulunamadı. Kodu kontrol edin; oda sahibinin uygulaması bir kez açık olmalı.')},9000)}
   status();
@@ -1199,7 +1247,7 @@ function join(code){
   const mine=myRooms.find(r=>r.code===code);
   enterRoom(code,mine?mine.role:'b');
 }
-function leave(){GEN++;freshRoom=false;clearInterval(pingT);clearInterval(statusT);clearTimeout(noRoomT);
+function leave(){GEN++;freshRoom=false;try{ntfyES&&ntfyES.close()}catch(e){}ntfyES=null;ntfyState='kapalı';ntfyMax=0;peerVer=0;ntfyPubOK=null;clearInterval(pingT);clearInterval(statusT);clearTimeout(noRoomT);
   const cs=clients;clients=[];for(const c of cs){try{c.end(true)}catch(e){}}
   S.code='';S.role='';S.my=0;S.players={};S.seq=0;S.view=1;chat=[];unread=0;if(chatOpen)openChat(false);renderChat()}
 function backToList(markClosed){const c=S.code;if(c&&markClosed&&myRooms.some(r=>r.code===c))saveRoom(c,{open:false});leave();S.phase='idle';S.P=startPos();S.dice2=[];S.T=null;S.score=[0,0];S.lastShow=null;render()}
@@ -1207,6 +1255,7 @@ function deleteRoom(code,role){
   const here=S.code===code;
   if(role==='w'){
     if(here){pub('state',{deleted:1,seq:Number.MAX_SAFE_INTEGER},true);pub('chatlog',null,true)}
+    else if(NTFY){fetch(NTFY+'tavla-krd7-v1-'+code,{method:'POST',body:JSON.stringify({k:'state',d:{deleted:1,seq:Number.MAX_SAFE_INTEGER},f:myId,v:APPV})}).catch(()=>{})}
     else{ // not inside the room: connect briefly just to leave the deletion marker
       for(const url of BROKERS){try{const c=mqtt.connect(url,{clientId:'tv_'+Math.random().toString(36).slice(2,12),connectTimeout:9000,reconnectPeriod:0});
         c.on('connect',()=>{c.publish(NS+code+'/state',JSON.stringify({deleted:1,seq:Number.MAX_SAFE_INTEGER}),{qos:1,retain:true},()=>{c.publish(NS+code+'/chatlog','',{qos:1,retain:true},()=>c.end())})});c.on('error',()=>{try{c.end(true)}catch(e){}})}catch(e){}}
@@ -1220,8 +1269,9 @@ $('#jn').onclick=()=>{unlock();join($('#code').value)};
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#code').value)});
 $('#lv').onclick=()=>backToList(true);
 $('#del').onclick=()=>{const b=$('#del'),owner=S.role==='w';confirmBtn(b,owner?'Silinsin mi? Tekrar dokunun':'Kaldırılsın mı? Tekrar dokunun',()=>deleteRoom(S.code,S.role))};
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.code)return;for(const c of clients){if(!c.connected){try{c.reconnect()}catch(e){}}}pub('ping',{id:myId,hi:1,ts:Date.now()},false);status()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.code)return;for(const c of clients){if(!c.connected){try{c.reconnect()}catch(e){}}}pub('ping',{id:myId,v:APPV,hi:1,ts:Date.now()},false);if(ntfyState!=='bağlı')ntfyConnect();status()});
 addEventListener('online',()=>{for(const c of clients){if(!c.connected){try{c.reconnect()}catch(e){}}}});
+$('#appv').textContent='Sürüm '+APPV;
 renderRooms();
 {const o=myRooms.find(r=>r.open);if(o)setTimeout(()=>{if(!S.code)enterRoom(o.code,o.role)},50)}
 
