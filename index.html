@@ -238,20 +238,17 @@ body.shk{animation:shk .55s ease}
 .rlist button{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:19px}
 .rlist button[aria-pressed=true]{background:#e2b45c;color:#2a1a05;border-color:#c99a3c}
 .rlist small{font-weight:400;opacity:.7;margin-left:4px}
-.rnow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:4px 0 10px}
+.rnow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.rnow button{min-height:40px;padding:0 12px;font-size:14px}#rbody{margin-top:12px}#rgen{margin-bottom:10px}#rgen button{min-height:36px;font-size:13px}
 .rnow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rnow small{color:var(--mut);font-size:12.5px}
 .rvol{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:13px;color:var(--mut)}
 .rvol input{width:100%;accent-color:#d4a54b;min-height:32px}
 #rsearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:8px}#rsearch input{font-size:16px}
-#rmini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px}
-#rmini[hidden]{display:none}
-#rmini b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#rmini small{color:var(--mut);font-size:12px}
-#rmini button{min-height:38px;padding:0 12px;font-size:13px}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:16px}.eq i{width:3px;background:#d4a54b;border-radius:1px;animation:eq 1s infinite ease-in-out}
 .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq.off i{animation:none;height:4px}
 @keyframes eq{0%,100%{height:4px}50%{height:15px}}
 @media(prefers-reduced-motion:reduce){.eq i{animation:none;height:8px}}
-@media (orientation:landscape) and (max-height:600px){#rmini{padding:6px 8px;gap:6px}#rmini small{display:none}}
+@media (orientation:landscape) and (max-height:600px){.rnow{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.rnow small{display:none}#rmore{grid-column:1/-1}}
 </style>
 
 </head>
@@ -360,11 +357,21 @@ body.shk{animation:shk .55s ease}
       <p id="sub"></p>
       <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
     </div>
-    <div class="card" id="rmini" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="rmname">Radyo</b><small id="rmstat">Çalıyor</small></span><button id="rmbtn" type="button">Durdur</button></div>
     <div class="card oncard" id="onlc">
       <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
       <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><span class="bts"><button id="gopen" type="button" title="Çevrim içi herkesle sohbet">Genel sohbet</button><button id="dmopen">Mesajlar</button></span></div>
       <div id="onll"><p class="note">Bağlanıyor…</p></div>
+    </div>
+    <div class="card" id="radc">
+      <div class="rnow"><span class="eq off" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="radname">Radyo</b><small id="radstat">Bir kanal seçin</small></span><button id="rplay" type="button" class="pri">Çal</button><button id="rmore" type="button" aria-expanded="false" aria-controls="rbody">Kanallar</button></div>
+      <div id="rbody" hidden>
+        <div class="rtabs seg" id="rtabs"><button data-v="tr" type="button">Türkçe</button><button data-v="world" type="button">Yabancı</button><button data-v="search" type="button">Ara</button></div>
+        <div class="rtabs seg" id="rgen"><button data-v="all" type="button">Genel</button><button data-v="pop" type="button">Pop</button><button data-v="rap" type="button">Rap</button><button data-v="rock" type="button">Rock</button></div>
+        <form id="rsearch" hidden><input id="rq" type="search" placeholder="İstasyon adı, şehir ya da tür (caz, klasik…)" aria-label="Radyo istasyonu ara" autocomplete="off"><button type="submit">Ara</button></form>
+        <div class="rlist" id="rlist"></div>
+        <label class="rvol"><span>Ses</span><input id="rvol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Radyo ses düzeyi"></label>
+        <p class="note">Kanallar internetten canlı çalınır; liste herkese açık Radio Browser dizininden gelir.</p>
+      </div>
     </div>
     <div class="card">
       <div class="pl" id="plw"><span class="disc w"></span><span><span class="nm" id="nmw">Beyaz</span><br><span class="pip" id="pipw"></span></span><span id="dw"></span><span class="sc" id="scw">0</span></div>
@@ -410,15 +417,6 @@ body.shk{animation:shk .55s ease}
         <p class="note">Oda siz silene kadar kalır. Uygulamayı kapatıp açınca kaldığınız yerden devam edersiniz; ikiniz de uygulamayı açınca otomatik bağlanırsınız.</p>
       </div>
       <p class="note" id="onerr"></p>
-    </div>
-    <div class="card" id="radc">
-      <h2>Radyo</h2>
-      <div class="rnow"><span><b id="radname">Kapalı</b><small id="radstat">Bir istasyon seçin</small></span><button id="rplay" type="button" class="pri">Çal</button></div>
-      <div class="rtabs seg" id="rtabs"><button data-v="tr" type="button">Türkiye</button><button data-v="world" type="button">Dünya</button><button data-v="search" type="button">Ara</button></div>
-      <form id="rsearch" hidden><input id="rq" type="search" placeholder="İstasyon adı, şehir ya da tür (caz, klasik…)" aria-label="Radyo istasyonu ara" autocomplete="off"><button type="submit">Ara</button></form>
-      <div class="rlist" id="rlist"></div>
-      <label class="rvol"><span>Ses</span><input id="rvol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Radyo ses düzeyi"></label>
-      <p class="note">İstasyonlar internetten canlı çalınır; liste herkese açık Radio Browser dizininden gelir.</p>
     </div>
     <div class="card" id="admc">
       <h2>Yönetici</h2>
@@ -1492,7 +1490,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=30;
+const APPV=31;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -2038,8 +2036,8 @@ $('#offn').onclick=()=>{$('#offer').hidden=true;clearTimeout(offerT);if(offerFro
 const RB=qs.get('rb')?[qs.get('rb')]:['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
 const R_TR=[['TRT FM','TRT FM','TR'],['TRT Türkü','TRT Türkü','TR'],['TRT Nağme','TRT Nağme','TR'],['TRT Radyo 3','Radyo 3','TR'],['Kral FM','Kral FM','TR'],['Power Türk','Power Türk','TR'],['Joy Türk','Joy Türk','TR'],['Best FM','Best FM','TR'],['Radyo Eksen','Radyo Eksen','TR'],['Virgin Radio','Virgin Radio','TR']];
 const R_WORLD=[['BBC World Service','BBC World Service',''],['FIP · Paris','FIP',''],['Radio Swiss Jazz','Radio Swiss Jazz',''],['Radio Swiss Classic','Radio Swiss Classic',''],['Jazz24','Jazz24',''],['KEXP · Seattle','KEXP',''],['Radio Paradise','Radio Paradise',''],['SomaFM Groove Salad','Groove Salad',''],['Classic FM','Classic FM','GB'],['Radio Nova','Radio Nova','FR']];
-const radio={el:null,hls:null,cur:null,cands:[],ci:0,on:false,tab:'tr',results:[],busy:0};
-try{const sv=JSON.parse(localStorage.getItem('tavla-radio')||'null');if(sv&&typeof sv.label==='string')radio.cur=sv;const t=localStorage.getItem('tavla-rtab');if(['tr','world','search'].includes(t))radio.tab=t}catch(e){}
+const radio={el:null,hls:null,cur:null,cands:[],ci:0,on:false,tab:'tr',gen:'all',results:[],busy:0,open:false,genres:{},gload:{}};
+try{const sv=JSON.parse(localStorage.getItem('tavla-radio')||'null');if(sv&&typeof sv.label==='string')radio.cur=sv;const t=localStorage.getItem('tavla-rtab');if(['tr','world','search'].includes(t))radio.tab=t;const g=localStorage.getItem('tavla-rgen');if(['all','pop','rap','rock'].includes(g))radio.gen=g}catch(e){}
 let rvol=.6;try{const v=parseFloat(localStorage.getItem('tavla-rvol'));if(v>=0&&v<=1)rvol=v}catch(e){}
 const httpOK=location.protocol==='http:';
 const okStream=x=>x&&typeof x.url_resolved==='string'&&(/^https:\/\//.test(x.url_resolved)||(httpOK&&/^http:\/\//.test(x.url_resolved)))&&x.lastcheckok!==0;
@@ -2054,17 +2052,24 @@ async function rbSearch(name,cc,limit){
 const nativeHls=()=>{try{return !!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl')}catch(e){return false}};
 let hlsLib=null;
 function loadHls(){if(hlsLib)return hlsLib;hlsLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';sc.onload=()=>window.Hls?ok(window.Hls):no();sc.onerror=no;document.head.append(sc)});return hlsLib}
-function rStatus(t){$('#radstat').textContent=t;$('#rmstat').textContent=t}
+function rStatus(t){$('#radstat').textContent=t}
 function rRender(){
   const c=radio.cur;$('#radname').textContent=c?c.label:'Kapalı';
   $('#rplay').textContent=radio.on?'Durdur':'Çal';$('#rplay').disabled=!c;
   if(!radio.on&&!radio.busy)rStatus(c?'Durduruldu':'Bir istasyon seçin');
-  $('#rmini').hidden=!radio.on&&!radio.busy;$('#rmname').textContent=c?c.label:'Radyo';
-  document.querySelector('#rmini .eq').classList.toggle('off',!radio.on);
+  if(!c)$('#radname').textContent='Radyo';
+  document.querySelector('#radc .eq').classList.toggle('off',!radio.on);
+  $('#rbody').hidden=!radio.open;$('#rmore').setAttribute('aria-expanded',radio.open);$('#rmore').textContent=radio.open?'Kapat':'Kanallar';
   document.querySelectorAll('#rtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===radio.tab));
+  document.querySelectorAll('#rgen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===radio.gen));
+  $('#rgen').hidden=radio.tab==='search';
   $('#rsearch').hidden=radio.tab!=='search';
   const box=$('#rlist');box.replaceChildren();
-  const items=radio.tab==='tr'?R_TR.map(([l,n,cc])=>({label:l,name:n,cc})):radio.tab==='world'?R_WORLD.map(([l,n,cc])=>({label:l,name:n,cc})):radio.results;
+  const gk=radio.tab+':'+radio.gen,genre=radio.tab!=='search'&&radio.gen!=='all';
+  if(genre&&!radio.genres[gk]&&!radio.gload[gk]&&radio.open)loadGenre(radio.tab,radio.gen);
+  const items=radio.tab==='search'?radio.results:genre?(radio.genres[gk]||[]):radio.tab==='tr'?R_TR.map(([l,n,cc])=>({label:l,name:n,cc})):R_WORLD.map(([l,n,cc])=>({label:l,name:n,cc}));
+  if(genre&&!items.length){const p=document.createElement('p');p.className='note';p.textContent=radio.gload[gk]==='err'?'Kanallar yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.':radio.gload[gk]==='none'?'Bu türde çalan kanal bulunamadı.':'Kanallar yükleniyor…';box.append(p);
+    if(radio.gload[gk]==='err'){const rb=document.createElement('button');rb.type='button';rb.textContent='Yeniden dene';rb.onclick=()=>{delete radio.gload[gk];rRender()};box.append(rb)}}
   if(radio.tab==='search'&&!items.length){const p=document.createElement('p');p.className='note';p.textContent=radio.searching?'Aranıyor…':radio.searched?'Sonuç bulunamadı.':'Dünyanın her yerinden istasyon arayabilirsiniz.';box.append(p)}
   for(const it of items){const b=document.createElement('button');b.type='button';b.textContent=it.label;
     if(it.sub){const sm=document.createElement('small');sm.textContent=it.sub;b.append(sm)}
@@ -2109,7 +2114,25 @@ function rTry(x,my){
   });
 }
 $('#rplay').onclick=()=>{unlock();if(radio.on||radio.busy)radioStop();else radioStart()};
-$('#rmbtn').onclick=()=>radioStop();
+$('#rmore').onclick=()=>{radio.open=!radio.open;rRender()};
+$('#rgen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;radio.gen=b.dataset.v;try{localStorage.setItem('tavla-rgen',radio.gen)}catch(x){}rRender()});
+// Pop / Rap / Rock: the most listened stations carrying that tag, Turkish ones or from the rest of the world
+async function loadGenre(tab,gen){
+  const gk=tab+':'+gen;radio.gload[gk]='load';
+  const tags=gen==='rap'?['rap','hip hop','hiphop']:gen==='pop'?['pop']:['rock'];
+  try{
+    let all=[];
+    for(const tg of tags){const q='/json/stations/search?tag='+encodeURIComponent(tg)+(tab==='tr'?'&countrycode=TR':'')+'&hidebroken=true&order=clickcount&reverse=true&limit='+(tab==='tr'?40:80);
+      const l=await rbGet(q);if(Array.isArray(l))all=all.concat(l)}
+    all=all.filter(okStream).filter(x=>tab==='tr'?x.countrycode==='TR':x.countrycode!=='TR');
+    all.sort((a,b)=>(+b.clickcount||0)-(+a.clickcount||0));
+    const seen=new Set(),out=[];
+    for(const x of all){const n=(x.name||'').trim();const k=n.toLowerCase().replace(/\s+/g,' ');if(!n||seen.has(k))continue;seen.add(k);
+      out.push({label:n.slice(0,34),name:n,cc:x.countrycode||'',url:x.url_resolved,hls:x.hls,uuid:x.stationuuid,sub:tab==='world'?(x.countrycode||''):''});if(out.length>=14)break}
+    radio.genres[gk]=out;radio.gload[gk]=out.length?'ok':'none';
+  }catch(e){radio.gload[gk]='err'}
+  rRender();
+}
 $('#rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;radio.tab=b.dataset.v;try{localStorage.setItem('tavla-rtab',radio.tab)}catch(x){}rRender();if(radio.tab==='search')setTimeout(()=>{try{$('#rq').focus()}catch(x){}},50)});
 $('#rsearch').addEventListener('submit',async e=>{e.preventDefault();const q=$('#rq').value.trim().slice(0,60);if(q.length<2)return;radio.searching=true;radio.results=[];rRender();
   try{const list=await rbSearch(q,'',30);const seen=new Set();radio.results=list.filter(x=>{const k=(x.name||'').trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,20)
