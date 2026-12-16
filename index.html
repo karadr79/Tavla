@@ -111,6 +111,10 @@ details ul{padding-left:18px;margin:6px 0}
 .gbox input{width:100%;text-transform:none;letter-spacing:0;font:400 17px Figtree,sans-serif}
 #gerr{min-height:1.4em;margin:2px 0 0;color:#e8907f;text-align:center;font-size:14px}:root[data-mode=light] #gerr{color:#a8321f}
 #nick{text-transform:none;letter-spacing:0;font:400 16px Figtree,sans-serif}
+.onl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.onl:first-child{border-top:0}
+.onl .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#2a1a05;background:#e2b45c}
+.onl small{color:var(--mut);font-size:12.5px;white-space:nowrap}.onl b{font-weight:600;overflow-wrap:anywhere}
+.abar{display:grid;grid-template-columns:4.6em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px;margin:3px 0}.abar i{display:block;height:12px;border-radius:6px;background:#e2b45c;min-width:2px}.abar span:last-child{text-align:right;font-weight:600}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sgrid div{background:var(--input);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
 .sgrid b{display:block;font:400 26px/1.1 Marcellus,serif;color:var(--ink)}.sgrid span{font-size:12px;color:var(--mut)}
@@ -190,6 +194,7 @@ details ul{padding-left:18px;margin:6px 0}
     <svg viewBox="0 0 40 40" aria-hidden="true" class="glogo"><rect x="3" y="3" width="34" height="34" rx="8" fill="#f6eedb"/><circle cx="12" cy="12" r="3.4" fill="#9c2a22"/><circle cx="28" cy="28" r="3.4" fill="#9c2a22"/><circle cx="20" cy="20" r="3.4" fill="#9c2a22"/></svg>
     <h2 id="gth">Tavla</h2>
     <p class="gsub">Devam etmek için giriş şifresini yazın.</p>
+    <p class="gsub" style="font-size:12.5px;margin-top:-4px">Uygulama, adınızı ve çevrim içi durumunuzu diğer oyunculara; günlük giriş ve oyun sayınızı yöneticiye gösterir.</p>
     <label for="gname" id="gnamel">Oyuncu adınız</label>
     <input id="gname" maxlength="20" placeholder="örn. Bilge" autocomplete="nickname" enterkeyhint="next">
     <label for="gpass">Şifre</label>
@@ -289,6 +294,10 @@ details ul{padding-left:18px;margin:6px 0}
       <div class="pl" id="plb"><span class="disc b"></span><span><span class="nm" id="nmb">Siyah</span><br><span class="pip" id="pipb"></span></span><span id="db"></span><span class="sc" id="scb">0</span></div>
       <p class="note" id="target"></p>
     </div>
+    <div class="card" id="onlc">
+      <h2 id="onlh">Çevrim içi oyuncular</h2>
+      <div id="onll"><p class="note">Bağlanıyor…</p></div>
+    </div>
     <div id="sets" aria-label="Ayarlar">
      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="seth">
       <div class="shh"><b id="seth">Ayarlar</b><button id="setx">Kapat</button></div>
@@ -324,6 +333,19 @@ details ul{padding-left:18px;margin:6px 0}
         <p class="note">Oda siz silene kadar kalır. Uygulamayı kapatıp açınca kaldığınız yerden devam edersiniz; ikiniz de uygulamayı açınca otomatik bağlanırsınız.</p>
       </div>
       <p class="note" id="onerr"></p>
+    </div>
+    <div class="card" id="admc">
+      <h2>Yönetici</h2>
+      <div id="adm0" class="row"><input id="admp" type="password" class="rn" placeholder="Yönetici şifresi" aria-label="Yönetici şifresi" autocomplete="off"><button id="admb">Aç</button></div>
+      <div id="adm1" hidden>
+        <div id="admsum" class="sgrid"></div>
+        <div class="sh">Son 7 gün · giren oyuncu</div>
+        <div id="admbars"></div>
+        <div class="sh">Bugün girenler</div>
+        <div id="admlist"></div>
+        <p class="note">Sayılar, oyuncuların telefonlarının bildirdiği kayıtlardan derlenir; aracı sunuculara ulaşamayan telefonlar sayılmayabilir. Çevrim içi bir oyun iki oyuncuda da sayıldığı için toplamda yarım sayılır.</p>
+        <button id="admx" style="width:100%;margin-top:8px">Yönetici panelini kapat</button>
+      </div>
     </div>
     <div class="card" id="statc">
       <h2>İstatistiklerim</h2>
@@ -568,7 +590,7 @@ function recordGame(){
   stats.played++;if(win){stats.won++;if(mars)stats.marsW++;stats.streak=Math.max(1,stats.streak+1);stats.best=Math.max(stats.best,stats.streak)}else{stats.lost++;if(mars)stats.marsL++;stats.streak=Math.min(-1,stats.streak-1)}
   if(S.mode==='ai'){const a=stats.ai[S.level]||(stats.ai[S.level]=[0,0]);a[win?0:1]++}
   else{stats.on[win?0:1]++;const o=oppName().slice(0,20);const r=stats.opp[o]||(stats.opp[o]=[0,0]);r[win?0:1]++}
-  saveStats();renderStats();
+  saveStats();renderStats();dayGame(S.mode);
 }
 function renderStats(){
   const box=$('#stats');if(!box)return;box.replaceChildren();
@@ -1099,7 +1121,7 @@ $('#res2').onclick=()=>resign(2);
 $('#resq').addEventListener('click',e=>{if(e.target.id==='resq')openResign(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#resq').hidden)openResign(false)});
 function finish(c){
-  setTimeout(recordGame,0);
+  setTimeout(recordGame,0);if(S.mode==='local')setTimeout(()=>dayGame('local'),0);
   S.resigned=0;S.winner=c;S.pts=S.P.off[ci(-c)]===0?2:1;S.score[ci(c)]+=S.pts;S.phase='over';S.T=null;S.dice2=[];
   if(S.mode==='online'){S.seq++;push(true)}
   render();save();sWin();
@@ -1252,7 +1274,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=13;
+const APPV=14;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1495,6 +1517,101 @@ addEventListener('online',()=>{for(const c of clients){if(!c.connected){try{c.re
 $('#appv').textContent='Sürüm '+APPV;
 renderRooms();
 {const o=myRooms.find(r=>r.open);if(o)gateReady.then(()=>setTimeout(()=>{if(!S.code)enterRoom(o.code,o.role)},50))}
+
+/* ================= LOBBY: who is online, daily activity ================= */
+// Every app keeps one light connection after the gate opens. It publishes a retained presence note
+// (cleared by the broker's last-will if the phone drops) and a retained per-day activity record.
+const ADM={salt:'6d0c588b17d468637e4b2eaf2dd60674',hash:'caeeefc3ffe66038fe347b945474f1a575ba606ebdd0b7dd8c451f7ecbd736ea',iter:200000};
+let lobby=[],presence={},dayRecs={},hbT=null,isAdmin=false;
+try{isAdmin=localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16)}catch(e){}
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const lastDays=n=>{const out=[];for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);out.push(dayKey(d))}return out};
+function myStatus(){
+  if(S.mode==='online'&&S.code)return S.players&&S.players.b&&S.players.w?'Çevrim içi oyunda':'Rakip bekliyor';
+  if(S.mode==='ai')return 'Yapay zekâya karşı oynuyor';
+  if(S.mode==='local')return 'Aynı cihazda oynuyor';
+  return 'Boşta';
+}
+function lpub(t,obj){const msg=obj===null?'':JSON.stringify(obj);for(const c of lobby){try{c.publish(NS+t,msg,{qos:1,retain:true})}catch(e){}}}
+function heartbeat(){if(!myName)return;lpub('presence/'+myId,{n:myName,s:myStatus(),ts:Date.now(),v:APPV});dayTouch({})}
+function dayRec(){const k=dayKey();let r=lsGet('tavla-day-'+k,null);if(!r||typeof r!=='object')r={n:myName,first:Date.now(),last:Date.now(),g:0,ai:0,lc:0,on:0};return[k,r]}
+function dayTouch(inc){
+  if(!myName)return;const[k,r]=dayRec();r.n=myName;r.last=Date.now();r.v=APPV;
+  for(const x in inc)r[x]=(+r[x]||0)+inc[x];
+  lsSet('tavla-day-'+k,r);lpub('day/'+k+'/'+myId,r);
+}
+function dayGame(mode){dayTouch({g:1,[mode==='ai'?'ai':mode==='local'?'lc':'on']:1})}
+function lobbyConnect(){
+  if(!window.mqtt||lobby.length)return;
+  const lwtFor=()=>({topic:NS+'presence/'+myId,payload:'',qos:1,retain:true});
+  for(const url of BROKERS){
+    let c;try{c=mqtt.connect(url,{clientId:'tl_'+Math.random().toString(36).slice(2,12),keepalive:30,reconnectPeriod:5000,connectTimeout:9000,clean:true,protocolVersion:4,will:lwtFor()})}catch(e){continue}
+    lobby.push(c);
+    c.on('connect',()=>{
+      const subs=[NS+'presence/+'];if(isAdmin)for(const d of lastDays(7))subs.push(NS+'day/'+d+'/+');
+      c.subscribe(subs,{qos:0},()=>heartbeat());renderOnline();
+    });
+    c.on('message',(t,buf)=>{
+      const txt=typeof buf==='string'?buf:new TextDecoder().decode(buf);let m=null;if(txt){try{m=JSON.parse(txt)}catch(e){return}}
+      const parts=t.slice(NS.length).split('/');
+      if(parts[0]==='presence'&&parts.length===2){const id=parts[1].slice(0,48);
+        if(!m)delete presence[id];else if(typeof m.n==='string')presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4)};
+        renderOnline()}
+      else if(parts[0]==='day'&&parts.length===3&&m&&typeof m==='object'){const d=parts[1],id=parts[2].slice(0,48);
+        const cur=(dayRecs[d]=dayRecs[d]||{})[id];
+        if(!cur||(+m.last||0)>=(+cur.last||0))dayRecs[d][id]={n:String(m.n||'?').slice(0,20),first:+m.first||0,last:+m.last||0,g:+m.g||0,ai:+m.ai||0,lc:+m.lc||0,on:+m.on||0};
+        renderAdmin()}
+    });
+    c.on('error',()=>{});c.on('close',renderOnline);
+  }
+  clearInterval(hbT);hbT=setInterval(heartbeat,45000);
+  setInterval(renderOnline,15000);
+}
+function renderOnline(){
+  const box=$('#onll');if(!box)return;box.replaceChildren();
+  const now=Date.now(),live=Object.entries(presence).filter(([id,p])=>now-p.ts<150000||isMe(id));
+  if(myName&&!live.some(([id])=>isMe(id)))live.push([myId,{n:myName,s:myStatus(),ts:now}]);
+  live.sort((a,b)=>(isMe(b[0])-isMe(a[0]))||a[1].n.localeCompare(b[1].n,'tr'));
+  $('#onlh').textContent='Çevrim içi oyuncular ('+live.length+')';
+  if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent='Sunuculara bağlanılıyor…';box.append(p)}
+  for(const[id,p]of live){const r=document.createElement('div');r.className='onl';
+    const av=document.createElement('span');av.className='av';av.textContent=(p.n||'?').trim().slice(0,1).toLocaleUpperCase('tr');
+    const nm=document.createElement('b');nm.textContent=p.n+(isMe(id)?' (siz)':'');
+    const st=document.createElement('small');st.textContent=isMe(id)?myStatus():p.s;
+    r.append(av,nm,st);box.append(r)}
+}
+function renderAdmin(){
+  $('#adm0').hidden=isAdmin;$('#adm1').hidden=!isAdmin;if(!isAdmin)return;
+  const days=lastDays(7),today=dayRecs[days[0]]||{};
+  const people=Object.values(today),games=people.reduce((a,r)=>a+r.ai+r.lc,0)+Math.round(people.reduce((a,r)=>a+r.on,0)/2);
+  const now=Date.now(),onl=Object.entries(presence).filter(([id,p])=>now-p.ts<150000).length;
+  const g=$('#admsum');g.replaceChildren();
+  for(const[v,l]of[[onl,'Şu an çevrim içi'],[people.length,'Bugün giren'],[games,'Bugün oyun']]){const d=document.createElement('div');const b=document.createElement('b');b.textContent=String(v);const sp=document.createElement('span');sp.textContent=l;d.append(b,sp);g.append(d)}
+  const bars=$('#admbars');bars.replaceChildren();const max=Math.max(1,...days.map(d=>Object.keys(dayRecs[d]||{}).length));
+  for(const d of days){const n=Object.keys(dayRecs[d]||{}).length;const r=document.createElement('div');r.className='abar';
+    const a=document.createElement('span');const dt=new Date(d+'T12:00:00');a.textContent=d===days[0]?'Bugün':dt.toLocaleDateString('tr-TR',{weekday:'short',day:'numeric'});
+    const w=document.createElement('span');const i=document.createElement('i');i.style.width=(n/max*100)+'%';w.append(i);const c=document.createElement('span');c.textContent=String(n);r.append(a,w,c);bars.append(r)}
+  const list=$('#admlist');list.replaceChildren();
+  const hm=t=>t?new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'–';
+  const rows=Object.entries(today).sort((a,b)=>b[1].last-a[1].last);
+  if(!rows.length){const p=document.createElement('p');p.className='note';p.textContent='Bugün henüz kayıt yok.';list.append(p)}
+  for(const[id,r]of rows){const d=document.createElement('div');d.className='srow';const a=document.createElement('span');a.textContent=r.n+(isMe(id)?' (siz)':'');
+    const b=document.createElement('span');b.textContent=hm(r.first)+'–'+hm(r.last)+' · '+r.g+' oyun';d.append(a,b);list.append(d)}
+}
+async function adminDigest(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+  const salt=new Uint8Array(ADM.salt.match(/../g).map(h=>parseInt(h,16)));
+  return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ADM.iter},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+$('#admb').onclick=async()=>{const v=$('#admp').value;if(!v)return;$('#admb').disabled=true;let d='';try{d=await adminDigest(v)}catch(e){}$('#admb').disabled=false;$('#admp').value='';
+  if(d!==ADM.hash){note('Yönetici şifresi yanlış.',2000);return}
+  isAdmin=true;try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(e){}
+  for(const c of lobby){if(c.connected)c.subscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'),{qos:0})}
+  renderAdmin();note('Yönetici paneli açıldı.',1800)};
+$('#admp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#admb').click()});
+$('#admx').onclick=()=>{isAdmin=false;try{localStorage.removeItem('tavla-admin')}catch(e){}for(const c of lobby){try{c.unsubscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'))}catch(e){}}dayRecs={};renderAdmin()};
+addEventListener('pagehide',()=>{lpub('presence/'+myId,null)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of lobby){if(!c.connected){try{c.reconnect()}catch(e){}}}heartbeat()}});
+renderAdmin();renderOnline();
+gateReady.then(()=>{lobbyConnect();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
 
 /* ================= LAYOUT (portrait / landscape) ================= */
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
