@@ -343,6 +343,10 @@ details ul{padding-left:18px;margin:6px 0}
         <div id="admbars"></div>
         <div class="sh">Bugün girenler</div>
         <div id="admlist"></div>
+        <div class="sh">Giriş bildirimleri</div>
+        <p class="note" style="margin-top:2px">Biri uygulamaya girince telefonunuza bildirim gelmesi için ücretsiz <b>ntfy</b> uygulamasını kurun (App Store / Google Play), “+” ile şu konuya abone olun:</p>
+        <div class="row" style="align-items:center;margin:6px 0 4px"><code id="ntft" style="flex:1 1 auto;font-size:13px;overflow-wrap:anywhere"></code><button id="ntfc" type="button">Kopyala</button></div>
+        <p class="note" style="margin-top:2px">Bu telefonda yönetici paneli açık olduğu için kendi girişleriniz bildirim göndermez.</p>
         <p class="note">Sayılar, oyuncuların telefonlarının bildirdiği kayıtlardan derlenir; aracı sunuculara ulaşamayan telefonlar sayılmayabilir. Çevrim içi bir oyun iki oyuncuda da sayıldığı için toplamda yarım sayılır.</p>
         <button id="admx" style="width:100%;margin-top:8px">Yönetici panelini kapat</button>
       </div>
@@ -1275,7 +1279,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=15;
+const APPV=16;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1522,6 +1526,7 @@ renderRooms();
 /* ================= LOBBY: who is online, daily activity ================= */
 // Every app keeps one light connection after the gate opens. It publishes a retained presence note
 // (cleared by the broker's last-will if the phone drops) and a retained per-day activity record.
+const NOTIFY_TOPIC='tavla-krd7-giris-08f7e7362b06446b';
 const ADM={salt:'6d0c588b17d468637e4b2eaf2dd60674',hash:'caeeefc3ffe66038fe347b945474f1a575ba606ebdd0b7dd8c451f7ecbd736ea',iter:200000};
 let lobby=[],presence={},dayRecs={},hbT=null,isAdmin=false;
 try{isAdmin=localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16)}catch(e){}
@@ -1556,7 +1561,7 @@ function lobbyConnect(){
       const txt=typeof buf==='string'?buf:new TextDecoder().decode(buf);let m=null;if(txt){try{m=JSON.parse(txt)}catch(e){return}}
       const parts=t.slice(NS.length).split('/');
       if(parts[0]==='presence'&&parts.length===2){const id=parts[1].slice(0,48);
-        if(!m)delete presence[id];else if(typeof m.n==='string')presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4)};
+        if(!m){delete presence[id];seenOnline.delete(id)}else if(typeof m.n==='string'){presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4)};if(Date.now()-presence[id].ts<150000)onlineNotice(id,presence[id])}
         renderOnline()}
       else if(parts[0]==='day'&&parts.length===3&&m&&typeof m==='object'){const d=parts[1],id=parts[2].slice(0,48);
         const cur=(dayRecs[d]=dayRecs[d]||{})[id];
@@ -1611,8 +1616,24 @@ $('#admp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#admb').click()}
 $('#admx').onclick=()=>{isAdmin=false;try{localStorage.removeItem('tavla-admin')}catch(e){}for(const c of lobby){try{c.unsubscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'))}catch(e){}}dayRecs={};renderAdmin()};
 addEventListener('pagehide',()=>{lpub('presence/'+myId,null)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of lobby){if(!c.connected){try{c.reconnect()}catch(e){}}}heartbeat()}});
+// entry notice: a push to the owner's ntfy topic when someone opens the app (never from the owner's own phone,
+// at most once every 15 minutes per phone). GET to /publish with query parameters is a simple no-cors request.
+function entryNotice(){
+  if(isAdmin||!myName||location.hostname==='127.0.0.1'&&!qs.has('ntfy'))return;
+  let last=0,first=false;try{last=+localStorage.getItem('tavla-ntf-ts')||0;first=!localStorage.getItem('tavla-seen');localStorage.setItem('tavla-seen','1')}catch(e){}
+  if(Date.now()-last<15*60*1000)return;
+  try{localStorage.setItem('tavla-ntf-ts',String(Date.now()))}catch(e){}
+  const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
+  const q=new URLSearchParams({t:'Tavla: '+myName+' çevrim içi',m:myName+(first?' uygulamaya ilk kez girdi.':' uygulamaya girdi.')+' Saat '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),ta:'game_die',p:first?'4':'3'});
+  fetch(base+NOTIFY_TOPIC+'/publish?'+q.toString(),{mode:'no-cors'}).catch(()=>{});
+}
+// when the owner has the app open, newcomers also show up as an in-app notice
+const seenOnline=new Set();let lobbyWarm=false;setTimeout(()=>{lobbyWarm=true},6000);
+function onlineNotice(id,p){if(!isAdmin||isMe(id)||seenOnline.has(id)){seenOnline.add(id);return}seenOnline.add(id);if(lobbyWarm){note(p.n+' çevrim içi oldu.',5000);play('tick')}}
+$('#ntft').textContent=NOTIFY_TOPIC;
+$('#ntfc').onclick=async()=>{try{await navigator.clipboard.writeText(NOTIFY_TOPIC);note('Konu adı kopyalandı.',1500)}catch(e){note('Kopyalanamadı; konu adını elle yazın.',2000)}};
 renderAdmin();renderOnline();
-gateReady.then(()=>{lobbyConnect();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
+gateReady.then(()=>{entryNotice();lobbyConnect();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
 
 /* ================= LAYOUT (portrait / landscape) ================= */
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
