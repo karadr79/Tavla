@@ -197,6 +197,8 @@ details ul{padding-left:18px;margin:6px 0}
     <p class="gsub" style="font-size:12.5px;margin-top:-4px">Uygulama, adınızı ve çevrim içi durumunuzu diğer oyunculara; günlük giriş ve oyun sayınızı yöneticiye gösterir.</p>
     <label for="gname" id="gnamel">Kullanıcı adı</label>
     <input id="gname" maxlength="20" minlength="2" placeholder="örn. Bilge" autocomplete="nickname" enterkeyhint="next" required>
+    <label for="gadm" id="gadml" hidden>Bu ad korumalı: yönetici şifresi</label>
+    <input id="gadm" type="password" autocomplete="off" hidden>
     <label for="gpass">Şifre</label>
     <input id="gpass" type="password" autocomplete="current-password" enterkeyhint="go" required>
     <button class="pri" id="gbtn">Gir</button>
@@ -403,12 +405,15 @@ let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}ca
     const salt=new Uint8Array(GATE.salt.match(/../g).map(h=>parseInt(h,16)));
     return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:GATE.iter},k,256))}
   const validName=n=>{n=(n||'').trim();return n.length>=2&&n.length<=20&&/\p{L}/u.test(n)};
-  let ok=false;try{ok=sessionStorage.getItem('tavla-gate')===GATE.hash.slice(0,16)&&validName(myName)}catch(e){}
+  let ok=false;try{ok=sessionStorage.getItem('tavla-gate')===GATE.hash.slice(0,16)&&validName(myName)&&(!isReserved(myName)||localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16))}catch(e){}
   const open=()=>{g.hidden=true;document.querySelector('main').inert=false;unlockGate()};
   if(ok)open();
   else{
     document.querySelector('main').inert=true;
     nm.value=myName;const needName=true;
+    const ownerOK=()=>{try{return localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16)}catch(e){return false}};
+    const showAdm=()=>{const on=isReserved(nm.value)&&!ownerOK();$('#gadm').hidden=!on;$('#gadml').hidden=!on};
+    nm.addEventListener('input',showAdm);setTimeout(showAdm,0);
     setTimeout(()=>{try{(validName(myName)?pw:nm).focus()}catch(e){}},50);
     let fails=0,lockUntil=0;
     f.addEventListener('submit',async e=>{e.preventDefault();
@@ -416,6 +421,12 @@ let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}ca
       const n=nm.value.trim();if(!validName(n)){er.textContent='Kullanıcı adı zorunlu: en az 2 karakter ve en az bir harf olmalı.';nm.focus();return}
       if(!pw.value){er.textContent='Şifreyi yazın.';pw.focus();return}
       if(!(window.crypto&&crypto.subtle)){er.textContent='Bu tarayıcı şifre denetimini desteklemiyor; uygulamayı https adresinden açın.';return}
+      if(isReserved(n)&&!ownerOK()){
+        const a=$('#gadm').value;if(!a){showAdm();er.textContent='Bu kullanıcı adı korumalı; yönetici şifresini de yazın.';$('#gadm').focus();return}
+        $('#gbtn').disabled=true;er.textContent='Denetleniyor…';let ad='';try{ad=await adminDigest(a)}catch(x){}$('#gbtn').disabled=false;$('#gadm').value='';
+        if(ad!==ADM.hash){fails++;er.textContent='Bu kullanıcı adı başkasına ait; yönetici şifresi yanlış.';if(fails>=5){lockUntil=Date.now()+30000;fails=0}return}
+        try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(x){}isAdmin=true;ownerDevice=true;
+      }
       $('#gbtn').disabled=true;er.textContent='Denetleniyor…';
       let d='';try{d=await digest(pw.value)}catch(x){}
       $('#gbtn').disabled=false;
@@ -575,7 +586,14 @@ const MOVE_S=12;let tlSetting=MOVE_S;try{const v=localStorage.getItem('tavla-tl'
 let GEN=0; // bumped whenever the game context changes (mode switch, entering/leaving a room); stale async flows stop
 const S={tl:tlSetting,mode:'ai',level:2,target:3,aiColor:-1,view:1,P:startPos(),turn:1,phase:'idle',T:null,dice2:[],sel:null,score:[0,0],winner:0,pts:0,seq:0,undo:[],open:null,code:'',players:{},my:0,rollId:0,busy:false,think:false,last:null,sound:true};
 const who=c=>S.mode==='ai'?(c===S.aiColor?'ai':'me'):S.mode==='local'?'me':(c===S.my?'me':'remote');
-const oppName=()=>{const n=S.pn&&S.pn[S.my===1?'b':'w'];return n||peerName||'Rakip'};
+// Reserved names: only a phone that proved the owner's password may use them (or look-alikes).
+const RESERVED=['karadr'];
+const normName=n=>String(n||'').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o')
+  .replace(/[4@]/g,'a').replace(/0/g,'o').replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/[^a-z]/g,'');
+const isReserved=n=>{const k=normName(n);return!!k&&RESERVED.some(r=>k.includes(r))};
+const shownName=n=>isReserved(n)?n+' ✓':n;
+let ownerDevice=false;
+const oppName=()=>{const n=S.pn&&S.pn[S.my===1?'b':'w'];return shownName(n||peerName||'Rakip')};
 let peerName='';
 const nameOf=c=>{if(S.mode==='ai')return c===S.aiColor?'Yapay zekâ':(myName||'Siz');if(S.mode==='online'&&S.my)return c===S.my?(myName||'Siz'):oppName();return c===1?'Beyaz':'Siyah'};
 const colName=c=>c===1?'Beyaz':'Siyah';
@@ -612,7 +630,7 @@ function renderStats(){
 }
 $('#statr').onclick=()=>confirmBtn($('#statr'),'Emin misiniz? Tekrar dokunun',()=>{stats=ST0();saveStats();renderStats()});
 $('#nick').value=myName;
-$('#nicks').onclick=()=>{const n=$('#nick').value.trim().slice(0,20);if(n.length<2||!/\p{L}/u.test(n)){$('#nick').value=myName;note('Kullanıcı adı boş bırakılamaz: en az 2 karakter ve bir harf.',2400);return}myName=n;try{localStorage.setItem('tavla-name',n)}catch(e){}note('Adınız kaydedildi: '+n,1800);render()};
+$('#nicks').onclick=()=>{const n=$('#nick').value.trim().slice(0,20);if(isReserved(n)&&!ownerDevice){$('#nick').value=myName;note('Bu kullanıcı adı korumalı.',2400);return}if(n.length<2||!/\p{L}/u.test(n)){$('#nick').value=myName;note('Kullanıcı adı boş bırakılamaz: en az 2 karakter ve bir harf.',2400);return}myName=n;try{localStorage.setItem('tavla-name',n)}catch(e){}note('Adınız kaydedildi: '+n,1800);render()};
 $('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nicks').click()});
 renderStats();
 /* ================= MOVE TIMER ================= */
@@ -1279,7 +1297,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=16;
+const APPV=17;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1527,9 +1545,10 @@ renderRooms();
 // Every app keeps one light connection after the gate opens. It publishes a retained presence note
 // (cleared by the broker's last-will if the phone drops) and a retained per-day activity record.
 const NOTIFY_TOPIC='tavla-krd7-giris-08f7e7362b06446b';
-const ADM={salt:'6d0c588b17d468637e4b2eaf2dd60674',hash:'caeeefc3ffe66038fe347b945474f1a575ba606ebdd0b7dd8c451f7ecbd736ea',iter:200000};
+const ADM={salt:'504190fc98cba89b45583db225a6c4b4',hash:'8171d8b71b54cbf2560df8293e8f86cd6413d64783142ff465729e4f13ef434c',iter:200000};
 let lobby=[],presence={},dayRecs={},hbT=null,isAdmin=false;
 try{isAdmin=localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16)}catch(e){}
+ownerDevice=isAdmin;
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const lastDays=n=>{const out=[];for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);out.push(dayKey(d))}return out};
 function myStatus(){
@@ -1582,7 +1601,7 @@ function renderOnline(){
   if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent='Sunuculara bağlanılıyor…';box.append(p)}
   for(const[id,p]of live){const r=document.createElement('div');r.className='onl';
     const av=document.createElement('span');av.className='av';av.textContent=(p.n||'?').trim().slice(0,1).toLocaleUpperCase('tr');
-    const nm=document.createElement('b');nm.textContent=p.n+(isMe(id)?' (siz)':'');
+    const nm=document.createElement('b');nm.textContent=shownName(p.n)+(isMe(id)?' (siz)':'');
     const st=document.createElement('small');st.textContent=isMe(id)?myStatus():p.s;
     r.append(av,nm,st);box.append(r)}
 }
@@ -1601,7 +1620,7 @@ function renderAdmin(){
   const hm=t=>t?new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'–';
   const rows=Object.entries(today).sort((a,b)=>b[1].last-a[1].last);
   if(!rows.length){const p=document.createElement('p');p.className='note';p.textContent='Bugün henüz kayıt yok.';list.append(p)}
-  for(const[id,r]of rows){const d=document.createElement('div');d.className='srow';const a=document.createElement('span');a.textContent=r.n+(isMe(id)?' (siz)':'');
+  for(const[id,r]of rows){const d=document.createElement('div');d.className='srow';const a=document.createElement('span');a.textContent=shownName(r.n)+(isMe(id)?' (siz)':'');
     const b=document.createElement('span');b.textContent=hm(r.first)+'–'+hm(r.last)+' · '+r.g+' oyun';d.append(a,b);list.append(d)}
 }
 async function adminDigest(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
@@ -1609,7 +1628,7 @@ async function adminDigest(p){const k=await crypto.subtle.importKey('raw',new Te
   return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ADM.iter},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('#admb').onclick=async()=>{const v=$('#admp').value;if(!v)return;$('#admb').disabled=true;let d='';try{d=await adminDigest(v)}catch(e){}$('#admb').disabled=false;$('#admp').value='';
   if(d!==ADM.hash){note('Yönetici şifresi yanlış.',2000);return}
-  isAdmin=true;try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(e){}
+  isAdmin=true;ownerDevice=true;try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(e){}
   for(const c of lobby){if(c.connected)c.subscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'),{qos:0})}
   renderAdmin();note('Yönetici paneli açıldı.',1800)};
 $('#admp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#admb').click()});
