@@ -264,7 +264,8 @@ html.noscroll,html.noscroll body{overflow:hidden}
   header.top{position:fixed;top:0;right:0;z-index:auto;width:calc(clamp(260px,19vw,320px) + max(1.2vw,12px));padding:10px max(1.2vw,12px) 6px 0;gap:8px}
   header.top h1{font-size:26px}.brand svg{width:26px;height:26px}.brand{gap:7px}
   .panel{margin-top:50px;top:62px;max-height:calc(100vh - 74px)}
-  #bd{width:min(100%,calc((100svh - 26px)*var(--ar,1.3889)))}
+  #bd{width:min(93%,calc((100svh - 66px)*var(--ar,1.3889)))}
+  .boardwrap{padding-top:20px}
 }
 @media (min-width:1000px) and (max-width:1240px) and (min-height:560px){header.top h1{display:none}}
 </style>
@@ -1508,7 +1509,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=35;
+const APPV=36;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -2012,7 +2013,7 @@ gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();gInbox();let lastS=''
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 // on a computer the board flattens a little (down to the sideways-phone shape) so it can fill the width beside the side column
 const deskMQ=matchMedia('(min-width: 1000px) and (min-height: 560px)');
-function deskK(){const col=document.querySelector('.boardwrap'),w=col?col.clientWidth:0,h=innerHeight-26;if(!w||h<=0)return 1;return Math.round(Math.max(.82,Math.min(1,h*1000/(w*720)))*100)/100}
+function deskK(){const col=document.querySelector('.boardwrap'),w=col?col.clientWidth*.93:0,h=innerHeight-66;if(!w||h<=0)return 1;return Math.round(Math.max(.82,Math.min(1,h*1000/(w*720)))*100)/100}
 function setK(){
   K=landMQ.matches?.82:deskMQ.matches?deskK():1;
   document.documentElement.style.setProperty('--ar',(1000/(720*K)).toFixed(4));
