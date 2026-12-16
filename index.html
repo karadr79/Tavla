@@ -743,8 +743,10 @@ let chat=[],unread=0,chatOpen=false,toastT=null;
 const QUICK=['Kolay gelsin','Şeşbeş!','Bu zar nereden geldi?','Helal olsun','Acele etme','Sıra sende','Bir el daha?','Güle güle kullan'];
 const cGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const cSet=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function chatLoad(){chat=S.code?cGet('tavla-chat-'+S.code,[]):[];if(!Array.isArray(chat))chat=[];unread=0;renderChat()}
-function cleanMsg(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||typeof m.text!=='string')return null;const text=m.text.trim().slice(0,300);if(!text)return null;return{id:m.id.slice(0,48),from:String(m.from||'').slice(0,48),text,ts:Math.min(+m.ts||0,Date.now()+6e4)}}
+const MSG_TTL=2*60*60*1000; // messages disappear 2 hours after they were sent
+const fresh=m=>m&&Date.now()-(+m.ts||0)<MSG_TTL;
+function chatLoad(){chat=S.code?cGet('tavla-chat-'+S.code,[]):[];if(!Array.isArray(chat))chat=[];chat=chat.filter(fresh);unread=0;renderChat()}
+function cleanMsg(m){if(!m||typeof m!=='object'||typeof m.id!=='string'||typeof m.text!=='string'||!fresh(m))return null;const text=m.text.trim().slice(0,300);if(!text)return null;return{id:m.id.slice(0,48),from:String(m.from||'').slice(0,48),text,ts:Math.min(+m.ts||0,Date.now()+6e4)}}
 function chatMerge(list,live){
   let last=null;const code=S.code;if(!code)return;
   for(const raw of list){const m=cleanMsg(raw);if(!m||chat.some(x=>x.id===m.id))continue;chat.push(m);if(live&&!isMe(m.from))last=m}
@@ -759,12 +761,14 @@ function chatSend(text){
   chatMerge([m],false);chatTransport(m);
 }
 function toast(text){const t=$('#toast');t.dataset.dm='';t.textContent=oppName()+': '+text;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500)}
+function chatPrune(){const n=chat.length;chat=chat.filter(fresh);if(chat.length!==n&&S.code){cSet('tavla-chat-'+S.code,chat);renderChat()}}
+setInterval(chatPrune,60000);
 function renderChat(){
   const b=$('#chatb');b.hidden=!(S.mode==='online'&&S.code);
   b.replaceChildren(document.createTextNode('Sohbet'));if(unread){const s=document.createElement('span');s.className='badge';s.textContent=unread>9?'9+':String(unread);b.append(s)}
   if(!chatOpen)return;
   const box=$('#chatlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.replaceChildren();
-  if(!chat.length){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Rakibinize bir şey yazın ya da aşağıdaki hazır mesajlardan birine dokunun.';box.append(p)}
+  if(!chat.length){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Rakibinize bir şey yazın ya da aşağıdaki hazır mesajlardan birine dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of chat){const d=document.createElement('div');d.className='msg'+(isMe(m.from)?' me':'');d.textContent=m.text;const sm=document.createElement('small');sm.textContent=(isMe(m.from)?'Siz':oppName())+' · '+new Date(m.ts).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});d.append(sm);box.append(d)}
   if(atEnd||box.dataset.first!=='0'){box.scrollTop=box.scrollHeight;box.dataset.first='0'}
 }
@@ -1318,7 +1322,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=18;
+const APPV=19;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1539,7 +1543,7 @@ function deleteRoom(code,role){
   }
   setTimeout(()=>{forgetRoom(code);if(S.code===code)backToList(false)},here?600:0);
 }
-function chatTransport(m){pub('chat',{m},false);pub('chatlog',{list:chat.slice(-60)},true)}
+function chatTransport(m){pub('chat',{m},false);pub('chatlog',{list:chat.filter(fresh).slice(-60)},true)}
 $('#mk').onclick=()=>{unlock();create()};
 function renameRoom(){
   if(!S.code)return;const n=($('#rname2').value||'').trim().slice(0,24);
@@ -1675,9 +1679,11 @@ const seenOnline=new Set();let lobbyWarm=false;setTimeout(()=>{lobbyWarm=true},6
 function onlineNotice(id,p){if(!isAdmin||isMe(id)||seenOnline.has(id)){seenOnline.add(id);return}seenOnline.add(id);if(lobbyWarm){note(p.n+' çevrim içi oldu.',5000);play('tick')}}
 $('#ntft').textContent=NOTIFY_TOPIC;
 $('#ntfc').onclick=async()=>{try{await navigator.clipboard.writeText(NOTIFY_TOPIC);note('Konu adı kopyalandı.',1500)}catch(e){note('Kopyalanamadı; konu adını elle yazın.',2000)}};
-/* ---- direct messages: MQTT inbox for instant delivery + ntfy inbox that keeps 12 h for offline friends */
+/* ---- direct messages: MQTT inbox for instant delivery + ntfy inbox, read back 2 h for offline friends */
 let dms=lsGet('tavla-dms',{});if(!dms||typeof dms!=='object')dms={};
+function dmPrune(){let ch=false;for(const id of Object.keys(dms)){const c=dms[id];const n=c.msgs.length;c.msgs=c.msgs.filter(fresh);if(c.msgs.length!==n){ch=true;c.unread=Math.min(c.unread||0,c.msgs.filter(m=>!m.me).length)}if(!c.msgs.length&&id!==dmPeer){delete dms[id];ch=true}}if(ch){lsSet('tavla-dms',dms);renderDM();renderOnline()}}
 let dmPeer=null,dmES=null;
+setTimeout(dmPrune,0);setInterval(dmPrune,60000);
 const dmTopicN=id=>'tavla-krd7-dm-'+id;
 function dmSave(){const ids=Object.keys(dms).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0)).slice(0,30);const o={};for(const k of ids){const c=dms[k];c.msgs=c.msgs.slice(-100);o[k]=c}dms=o;lsSet('tavla-dms',dms)}
 function dmConv(id,name){const c=dms[id]||(dms[id]={n:name||'?',msgs:[],unread:0,t:0});if(name)c.n=String(name).slice(0,20);return c}
@@ -1686,6 +1692,7 @@ function dmIn(m,quiet){
   if(typeof m.id!=='string'||typeof m.from!=='string'||isMe(m.from)||m.to!==myId)return;
   const text=typeof m.text==='string'?m.text.trim().slice(0,300):'';const inv=typeof m.inv==='string'&&/^[A-HJ-NP-Z2-9]{5}$/.test(m.inv)?m.inv:'';
   if(!text&&!inv)return;
+  if(!fresh(m))return;
   const from=m.from.slice(0,48),c=dmConv(from,(presence[from]&&presence[from].n)||m.fn);
   if(c.msgs.some(x=>x.id===m.id))return;
   const ts=Math.min(+m.ts||Date.now(),Date.now()+6e4);
@@ -1704,7 +1711,7 @@ function dmSend(to,text,inv){
 }
 function dmInbox(){ // offline delivery: replay the last 12 h of our ntfy inbox once per launch, then stay subscribed
   if(!window.EventSource||dmES)return;const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
-  const t0=Date.now();const es=new EventSource(base+dmTopicN(myId)+'/sse?since=12h');dmES=es;
+  const t0=Date.now();const es=new EventSource(base+dmTopicN(myId)+'/sse?since=2h');dmES=es;
   es.onmessage=e=>{let w,m;try{w=JSON.parse(e.data);m=JSON.parse(w.message)}catch(x){return}if(m&&typeof m==='object')dmIn(m,(+w.time||0)*1000<t0-5000&&false)};
   es.onerror=()=>{if(es.readyState===2){dmES=null;setTimeout(dmInbox,8000)}};
 }
@@ -1723,7 +1730,7 @@ function renderDM(){
   if(!inConv){
     $('#dmh').textContent='Mesajlar';
     const ids=Object.keys(dms).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0));
-    if(!ids.length){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Çevrim içi oyuncular listesinde birinin yanındaki “Mesaj”a dokunun.';box.append(p)}
+    if(!ids.length){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Çevrim içi oyuncular listesinde birinin yanındaki “Mesaj”a dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
     for(const id of ids){const c=dms[id],last=c.msgs[c.msgs.length-1];const b=document.createElement('button');b.type='button';b.className='conv';
       const av=document.createElement('span');av.className='av';av.style.cssText='width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2a1a05;background:#e2b45c';av.textContent=(c.n||'?').slice(0,1).toLocaleUpperCase('tr');
       const mid=document.createElement('span');const nm=document.createElement('b');nm.textContent=peerLabel(id);if(presence[id]&&Date.now()-presence[id].ts<150000){const d=document.createElement('span');d.className='dot2';d.title='çevrim içi';nm.append(d)}
@@ -1734,7 +1741,7 @@ function renderDM(){
   }
   const c=dmConv(dmPeer),online=presence[dmPeer]&&Date.now()-presence[dmPeer].ts<150000;
   $('#dmh').textContent=peerLabel(dmPeer)+(online?'':' · çevrim dışı');
-  if(!c.msgs.length){const p=document.createElement('p');p.className='chempty';p.textContent=online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; mesajınız 12 saat içinde açarsa ona ulaşır.';box.append(p)}
+  if(!c.msgs.length){const p=document.createElement('p');p.className='chempty';p.textContent=(online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; 2 saat içinde açarsa mesajınız ona ulaşır.')+' Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of c.msgs){const d=document.createElement('div');d.className='msg'+(m.me?' me':'');
     d.textContent=m.inv?(m.me?'Oyun daveti gönderdiniz · oda '+m.inv:'Sizi Tavla oyununa davet ediyor · oda '+m.inv):m.text;
     if(m.inv&&!m.me){const j=document.createElement('button');j.type='button';j.className='pri inv';j.textContent='Katıl';j.onclick=()=>{closeDM();openSets(false);join(m.inv)};d.append(j)}
