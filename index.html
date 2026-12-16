@@ -137,7 +137,10 @@ details ul{padding-left:18px;margin:6px 0}
 .msg{max-width:82%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--card1);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere;line-height:1.35}
 .msg.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#e2b45c;color:#2a1a05;border-color:#f3d08a}
 .msg small{display:block;font-size:11px;opacity:.7;margin-top:2px}
-.msg{cursor:pointer}.msg.del{font-style:italic;opacity:.65}
+.msg{cursor:pointer}
+.msg.oth{color:var(--ucd);border-left:3px solid var(--ucd)}
+:root[data-mode=light] .msg.oth{color:var(--ucl);border-left-color:var(--ucl)}
+.msg.oth small{color:var(--ink);opacity:.6}.msg.oth.del{color:var(--ink)}.msg.del{font-style:italic;opacity:.65}
 .sysm{align-self:center;font-size:12.5px;opacity:.75;font-style:italic;margin:2px 0;text-align:center}
 .mact{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .mact button{font-size:12.5px;padding:5px 11px;min-height:34px;border-radius:999px;font-style:normal}
@@ -793,6 +796,9 @@ function chatNudge(){if(!S.code||!nudgeOk())return;const m={id:newMsgId(),from:m
 function buzz(){try{navigator.vibrate&&navigator.vibrate([90,50,90,50,180])}catch(e){}if(msgSound){const s0=S.sound;S.sound=true;try{play('knock')}finally{S.sound=s0}};const b=document.body;b.classList.remove('shk');void b.offsetWidth;b.classList.add('shk');setTimeout(()=>b.classList.remove('shk'),700)}
 // tap a message to show what you can do with it
 function actRow(items,done){const r=document.createElement('div');r.className='mact';for(const[t,f]of items){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=e=>{e.stopPropagation();done();f()};r.append(b)}return r}
+// each other player's messages get their own text colour (same colour on every device)
+const UCOL=[['#6fd6c9','#0b6e63'],['#8cc4ff','#1d5fa8'],['#ff9a8a','#b23a2a'],['#c9a6ff','#6a3fb0'],['#b6e27a','#4b7a12'],['#ff9cc8','#a82a68']];
+function tintMsg(d,id){let h=0;for(const ch of String(id||''))h=(h*31+ch.charCodeAt(0))>>>0;const[c1,c2]=UCOL[h%UCOL.length];d.classList.add('oth');d.style.setProperty('--ucd',c1);d.style.setProperty('--ucl',c2)}
 const hm=ts=>new Date(ts).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(text){const t=$('#toast');t.dataset.dm='';t.textContent=oppName()+': '+text;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500)}
 function chatPrune(){const n=chat.length;chat=chat.filter(fresh);if(chat.length!==n&&S.code){cSet('tavla-chat-'+S.code,chat);renderChat()}}
@@ -805,7 +811,7 @@ function renderChat(){
   if(!chat.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Rakibinize bir şey yazın ya da aşağıdaki hazır mesajlardan birine dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of chat){if(m.hid)continue;const me=isMe(m.from);
     if(m.nd){const p=document.createElement('p');p.className='sysm';p.textContent=(me?'Rakibinizi dürttünüz':oppName()+' sizi dürttü')+' · '+hm(m.ts);box.append(p);continue}
-    const d=document.createElement('div');d.className='msg'+(me?' me':'')+(m.del?' del':'');d.textContent=m.del?(me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.text;
+    const d=document.createElement('div');d.className='msg'+(me?' me':'')+(m.del?' del':'');if(!me)tintMsg(d,m.from);d.textContent=m.del?(me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.text;
     const sm=document.createElement('small');sm.textContent=(me?'Siz':oppName())+' · '+hm(m.ts)+(m.ed?' · düzenlendi':'');d.append(sm);
     d.onclick=()=>{chatSel=chatSel===m.id?null:m.id;renderChat()};
     if(chatSel===m.id)d.append(actRow(me&&!m.del?[['Düzenle',()=>chatEditSet(m.id)],['Herkesten geri al',()=>chatUnsend(m.id)],['Benden sil',()=>chatHide(m.id)]]:[['Benden sil',()=>chatHide(m.id)]],()=>{chatSel=null}));
@@ -1365,7 +1371,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=20;
+const APPV=21;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1802,7 +1808,7 @@ function renderDM(){
   if(!c.msgs.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent=(online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; 2 saat içinde açarsa mesajınız ona ulaşır.')+' Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of c.msgs){if(m.hid)continue;
     if(m.nd){const p=document.createElement('p');p.className='sysm';p.textContent=(m.me?'Dürttünüz':peerLabel(dmPeer)+' sizi dürttü')+' · '+hm(m.ts);box.append(p);continue}
-    const d=document.createElement('div');d.className='msg'+(m.me?' me':'')+(m.del?' del':'');
+    const d=document.createElement('div');d.className='msg'+(m.me?' me':'')+(m.del?' del':'');if(!m.me)tintMsg(d,dmPeer);
     d.textContent=m.del?(m.me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.inv?(m.me?'Oyun daveti gönderdiniz · oda '+m.inv:'Sizi Tavla oyununa davet ediyor · oda '+m.inv):m.text;
     if(m.inv&&!m.me&&!m.del){const j=document.createElement('button');j.type='button';j.className='pri inv';j.textContent='Katıl';j.onclick=e=>{e.stopPropagation();closeDM();openSets(false);join(m.inv)};d.append(j)}
     const sm=document.createElement('small');sm.textContent=(m.me?'Siz':peerLabel(dmPeer))+' · '+new Date(m.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.ed?' · düzenlendi':'');d.append(sm);
