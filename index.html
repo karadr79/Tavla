@@ -70,6 +70,9 @@ input{font:600 18px Figtree,sans-serif;letter-spacing:.15em;text-transform:upper
 .code{font:400 40px/1 Marcellus,serif;letter-spacing:.18em;color:var(--goldtx);margin:4px 0 8px}
 .note{color:var(--mut);font-size:14px;margin:8px 0 0}
 .rm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.rm b{font:400 22px Marcellus,serif;letter-spacing:.12em;color:var(--goldtx)}.rm small{display:block;color:var(--mut);font-size:12px}.rm button{min-height:40px;padding:0 12px;font-size:14px}.rm button.warn,#del.warn{background:#8e2b20;border-color:#c8432f}#rooms h2{margin-top:14px}
+.rn{text-transform:none!important;letter-spacing:0!important;font:400 16px Figtree,sans-serif!important}
+.rtitle{font:400 24px/1.15 Marcellus,serif;color:var(--ink);margin-bottom:6px;overflow-wrap:anywhere}.rtitle:empty{display:none}
+.rm b small{display:inline;font:600 13px Figtree,sans-serif;letter-spacing:.08em;color:var(--mut);margin-left:6px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dotoff);margin-right:6px}.dot.on{background:#6fd08c}
 details summary{cursor:pointer;font-weight:700;min-height:28px}
 details p,details li{color:var(--mut);font-size:15px}
@@ -80,6 +83,12 @@ details ul{padding-left:18px;margin:6px 0}
 #resq p{margin:0 0 14px}
 .rbtns{display:grid;gap:8px}
 #resb{color:#e8907f}:root[data-mode=light] #resb{color:#a8321f}
+#over.mars h3{font-size:clamp(36px,8.5vw,84px);color:#ffd36b;text-shadow:0 3px 0 #9c2a22,0 0 28px rgba(255,190,80,.55);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+#over.mars p{color:#f6eedb}
+#over.mars .box{background:radial-gradient(120% 120% at 50% 0%,#1f5a4a,#0b2620);color:#f6eedb;border-color:#ffd36b;box-shadow:0 0 0 3px rgba(255,211,107,.35),0 20px 40px rgba(0,0,0,.5)}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}60%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:none}}
+#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:90}
+@media(prefers-reduced-motion:reduce){#over.mars h3{animation:none}}
 #over{position:absolute;inset:0;display:grid;place-items:center;background:var(--scrim);border-radius:2%}
 #over .box{background:linear-gradient(var(--box1),var(--box2));border:1px solid #e2b45c;border-radius:20px;padding:26px 30px;text-align:center;max-width:88%;box-shadow:0 20px 40px rgba(0,0,0,.5)}
 #over h3{font:400 clamp(30px,7vw,64px)/1.05 Marcellus,serif;margin:0 0 6px;color:var(--goldtx)}
@@ -291,21 +300,24 @@ details ul{padding-left:18px;margin:6px 0}
       <h2>Oyun türü</h2>
       <div class="seg" id="mode"><button data-v="ai">Yapay zekâ</button><button data-v="local">Aynı cihazda</button><button data-v="online">Çevrim içi</button></div>
       <div id="aiopt"><h2>Zorluk</h2><div class="seg" id="lvl"><button data-v="1">Kolay</button><button data-v="2">Orta</button><button data-v="3">Zor</button></div></div>
-      <h2>Hamle süresi</h2><div class="seg" id="tlim"><button data-v="0">Kapalı</button><button data-v="10">Açık · 5 + 10 sn</button></div>
+      <h2>Hamle süresi</h2><div class="seg" id="tlim"><button data-v="0">Kapalı</button><button data-v="12">Açık · 5 + 12 sn</button></div>
       <div id="tgopt"><h2>Maç uzunluğu</h2><div class="seg" id="tg"><button data-v="1">1 sayı</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
       <button id="newm" style="width:100%">Yeni maç başlat</button></div>
     </div>
     <div class="card" id="onl" hidden>
       <div id="onl0">
         <h2>Arkadaşınla oyna</h2>
+        <input id="rname" class="rn" maxlength="24" placeholder="Oda adı (isteğe bağlı), örn. Cuma akşamı" aria-label="Oda adı" autocomplete="off" style="width:100%;margin-bottom:8px">
         <button id="mk" class="pri" style="width:100%;margin-bottom:12px">Oda kur</button>
         <div class="row"><input id="code" maxlength="5" placeholder="KOD" aria-label="Oda kodu" autocomplete="off"><button id="jn">Katıl</button></div>
         <div id="rooms"></div>
         <p class="note">Arkadaşınız uygulamayı açıp oda kodunu girer. Hesap gerekmez; her ağda (mobil veri, Wi-Fi) çalışır.</p>
       </div>
       <div id="onl1" hidden>
+        <div id="rtitle" class="rtitle"></div>
         <h2>Oda kodu</h2>
         <div class="code" id="cd"></div>
+        <div class="row" id="rren" style="margin-bottom:8px"><input id="rname2" class="rn" maxlength="24" placeholder="Oda adı" aria-label="Oda adını değiştir" autocomplete="off"><button id="rnames">Adı kaydet</button></div>
         <p class="note" id="peer"><span class="dot"></span>Bağlanıyor…</p>
         <details id="diag"><summary>Bağlantı durumu</summary><div id="diagl"></div></details>
         <div class="row" style="margin-top:12px"><button id="lv" style="flex:1 1 140px">Oda listesine dön</button><button id="del" style="flex:1 1 140px">Odayı sil</button></div>
@@ -325,7 +337,7 @@ details ul{padding-left:18px;margin:6px 0}
         <li>Taşı parmağınızla ya da fareyle sürükleyip bırakın; isterseniz taşa dokunup parlayan hedefe de dokunabilirsiniz. İki zarın toplamı kadar uzağa tek seferde götürebilirsiniz. Kırık taş önce bara, sonra rakibin evinden girer.</li>
         <li>İki zarı da oynamak zorunludur; yalnız biri oynanabiliyorsa büyük zar oynanır. Çift atınca dört hamle.</li>
         <li>Kendi evinizde (son 6 hane) rakip pulunu kıran pul, o el içinde oradan oynanamaz; kırıp kaçmak yok.</li>
-        <li>Hamle süresi açıkken zar atmak için 5, oynamak için 10 saniyeniz var; süre dolarsa zar kendiliğinden atılır, hamle sizin yerinize tamamlanır.</li>
+        <li>Hamle süresi açıkken zar atmak için 5, oynamak için 12 saniyeniz var; süre dolarsa zar kendiliğinden atılır, hamle sizin yerinize tamamlanır.</li>
         <li>Tüm taşlar evdeyken toplama başlar. Rakip hiç taş toplamadan kaybederse <b>mars</b>: 2 sayı.</li>
         <li>Hamle bitince zarlara ya da Onayla’ya dokunun; o ana kadar Geri al serbest.</li>
         <li>Telefona kurmak için: iPhone’da Safari’de Paylaş → Ana Ekrana Ekle; Android’de Chrome menüsü → Uygulamayı yükle.</li>
@@ -532,7 +544,7 @@ function chooseAI(P,c,T,lvl){
 /* ================= STATE ================= */
 let myId='',localId='';try{myId=localStorage.getItem('tavla-id')||'';if(!myId){myId=Math.random().toString(36).slice(2,12);localStorage.setItem('tavla-id',myId)}}catch(e){myId=Math.random().toString(36).slice(2,12)}
 localId=myId;const isMe=id=>!!id&&(id===myId||id===localId);
-let tlSetting=10;try{const v=localStorage.getItem('tavla-tl');if(v!==null)tlSetting=+v===0?0:10}catch(e){}
+const MOVE_S=12;let tlSetting=MOVE_S;try{const v=localStorage.getItem('tavla-tl');if(v!==null)tlSetting=+v===0?0:MOVE_S}catch(e){}
 let GEN=0; // bumped whenever the game context changes (mode switch, entering/leaving a room); stale async flows stop
 const S={tl:tlSetting,mode:'ai',level:2,target:3,aiColor:-1,view:1,P:startPos(),turn:1,phase:'idle',T:null,dice2:[],sel:null,score:[0,0],winner:0,pts:0,seq:0,undo:[],open:null,code:'',players:{},my:0,rollId:0,busy:false,think:false,last:null,sound:true};
 const who=c=>S.mode==='ai'?(c===S.aiColor?'ai':'me'):S.mode==='local'?'me':(c===S.my?'me':'remote');
@@ -580,7 +592,7 @@ renderStats();
 // Each human turn gets tl seconds to roll and tl seconds to move. On expiry the dice are rolled,
 // or the rest of the move is completed with a sensible play, and the turn passes.
 const tmr={key:'',deadline:0,left:null,hiddenAt:0,lastTick:0};
-const ROLL_S=5; // seconds to roll; S.tl (10) is the time to move
+const ROLL_S=5; // seconds to roll; S.tl (MOVE_S = 12) is the time to move
 const tmrTotal=()=>S.phase==='roll'?ROLL_S:S.tl;
 function tmrActive(){
   if(!S.tl||S.busy||who(S.turn)!=='me')return false;
@@ -632,6 +644,26 @@ $('#tlim').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(S.mode==='online'&&S.code){if(S.my===1||S.role==='w'){S.tl=tlSetting;tmr.key='';note('Hamle süresi bu oda için '+(S.tl?S.tl+' sn':'kapalı')+'; rakibe bir sonraki hamlede iletilir.',2600)}else note('Çevrim içi odada hamle süresini oda sahibi belirler.',2600)}
   else{S.tl=tlSetting;tmr.key=''}
   panel()};
+/* ================= CONFETTI (mars) ================= */
+let confettiKey='';
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const old=document.getElementById('confetti');if(old)old.remove();
+  const cv=document.createElement('canvas');cv.id='confetti';document.body.append(cv);
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const cols=['#ffd36b','#e8573f','#f6eedb','#2b7d63','#9c2a22','#e3f2ee','#f6e4ef','#6fb6ff'];
+  const P=[];const burst=(bx,by,n)=>{for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.1,v=7+Math.random()*11;
+    P.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:6+Math.random()*7,h:9+Math.random()*9,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],s:Math.random()<.25}) }};
+  burst(W*.5,H*.62,140);setTimeout(()=>{burst(W*.18,H*.8,80);burst(W*.82,H*.8,80)},260);setTimeout(()=>burst(W*.5,H*.75,90),620);
+  play('hit');setTimeout(()=>play('hit'),260);setTimeout(()=>play('hit'),620);
+  const t0=performance.now();
+  (function f(t){const el=t-t0;x.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.28;p.vx*=.99;p.vy*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-Math.max(0,el-2600)/900);
+      if(p.s){x.beginPath();x.arc(0,0,p.w/2,0,7);x.fill()}else{x.scale(1,Math.cos(p.r*2));x.fillRect(-p.w/2,-p.h/2,p.w,p.h)}x.restore()}
+    if(el<3500)requestAnimationFrame(f);else cv.remove()})(t0);
+}
 /* ================= BOARD NOTICE + WATCHDOG ================= */
 let noteT=null;
 function note(text,ms){const n=$('#bnote');n.textContent=text;n.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>{n.hidden=true},ms||2400)}
@@ -903,7 +935,7 @@ function panel(){
     else{m='Rakip oynuyor';sub='Zar: '+S.dice2.join(' · ')}
   }else if(S.phase==='over'){m=((S.mode==='ai'&&S.winner!==S.aiColor)||(S.mode==='online'&&S.winner===S.my))?'Kazandınız':nameOf(S.winner)+' kazandı';sub=(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti · ':S.resigned===(S.mode==='ai'?-S.aiColor:S.my)?'Pes ettiniz · ':(S.mode==='online'?oppName():'Rakip')+' pes etti · '):'')+(S.pts===2?'Mars! 2 sayı':'1 sayı');act.textContent='Yeni oyun';act.disabled=S.mode==='online'&&!S.my}
   if(S.flash){sub=S.flash}
-  else if(tmr.left!==null&&sub)sub+=' · '+tmr.left+' sn';
+  else if(tmr.left!==null&&sub&&tmrActive())sub+=' · '+tmr.left+' sn';
   document.querySelectorAll('#tlim button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===(S.mode==='online'&&S.code?S.tl:tlSetting)));
   $('#msg').textContent=m;$('#sub').textContent=sub;
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.mode));
@@ -911,12 +943,16 @@ function panel(){
   document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.target));
   $('#aiopt').hidden=S.mode!=='ai';$('#tgopt').hidden=S.mode==='online'&&!!S.code;
   renderChat();
-  $('#onl').hidden=S.mode!=='online';{const d=$('#del');if(!d.dataset.armed)d.textContent=S.role==='w'?'Odayı sil':'Listemden kaldır'}$('#onl0').hidden=!!S.code;$('#onl1').hidden=!S.code;$('#cd').textContent=S.code;
+  $('#onl').hidden=S.mode!=='online';{const d=$('#del');if(!d.dataset.armed)d.textContent=S.role==='w'?'Odayı sil':'Listemden kaldır'}
+  $('#rtitle').textContent=S.code?(S.rname||''):'';$('#rren').hidden=!(S.code&&S.role==='w');if(document.activeElement!==$('#rname2'))$('#rname2').value=S.rname||'';$('#onl0').hidden=!!S.code;$('#onl1').hidden=!S.code;$('#cd').textContent=S.code;
   // overlay
   const ov=$('#over');
   if(S.phase==='over'){ov.hidden=false;const matchWon=S.score[ci(S.winner)]>=S.target;
     const iWon=S.mode==='ai'?S.winner!==S.aiColor:S.mode==='online'?S.winner===S.my:true;
-    $('#ovh').textContent=iWon?'Suyi Verunn!':'Kaybettiniz';
+    const marsWin=iWon&&S.pts===2;
+    $('#ovh').textContent=marsWin?'Yandi Derelerr!':iWon?'Suyi Verunn!':'Kaybettiniz';
+    $('#over').classList.toggle('mars',marsWin);
+    if(marsWin){const k=[S.mode,S.code||'',S.gid||0,S.seq||0,S.score.join('-')].join(':');if(k!==confettiKey){confettiKey=k;confetti()}}
     $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?(S.mode==='online'?oppName():'Rakip')+' pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
     $('#ovb').textContent=matchWon?'Yeni maç':'Sonraki oyun';
     $('#ovb').disabled=S.mode==='online'&&!S.my;
@@ -1216,7 +1252,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=12;
+const APPV=13;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1224,11 +1260,11 @@ const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipse
 const NTFY=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
 let ntfyES=null,ntfyState='kapalı',ntfyMax=0,peerVer=0,ntfyPubOK=null;
 const NS='tavla-krd7/v1/';
-let clients=[],myRooms=[],lastPeer=0,freshRoom=false,statusT=null,pingT=null,noRoomT=null,enteredAt=0;
+let newRoomName='',clients=[],myRooms=[],lastPeer=0,freshRoom=false,statusT=null,pingT=null,noRoomT=null,enteredAt=0;
 const dbReady=()=>!!window.mqtt;
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-myRooms=lsGet('tavla-rooms',[]).filter(r=>r&&/^[A-HJ-NP-Z2-9]{5}$/.test(r.code));
+myRooms=lsGet('tavla-rooms',[]).filter(r=>r&&/^[A-HJ-NP-Z2-9]{5}$/.test(r.code)).map(r=>Object.assign(r,{name:typeof r.name==='string'?r.name.slice(0,24):''}));
 function saveRoom(code,patch){
   let r=myRooms.find(x=>x.code===code);if(!r){r={code,role:'w',t:0,open:false};myRooms.unshift(r)}
   Object.assign(r,patch,{t:Date.now()});myRooms.sort((a,b)=>b.t-a.t);lsSet('tavla-rooms',myRooms);renderRooms();
@@ -1244,7 +1280,7 @@ function renderRooms(){
   const h=document.createElement('h2');h.textContent='Odalarım';box.append(h);
   for(const r of myRooms){
     const row=document.createElement('div');row.className='rm';
-    const info=document.createElement('div');const b=document.createElement('b');b.textContent=r.code;
+    const info=document.createElement('div');const b=document.createElement('b');if(r.name){b.style.letterSpacing='0';b.style.fontSize='20px';b.textContent=r.name;const k=document.createElement('small');k.textContent=r.code;b.append(k)}else b.textContent=r.code;
     const sm=document.createElement('small');sm.textContent=(r.role==='w'?'Kurduğunuz oda · Beyaz':'Katıldığınız oda · Siyah')+(r.t?' · '+new Date(r.t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'');
     info.append(b,sm);
     const go=document.createElement('button');go.className='pri';go.textContent='Gir';go.onclick=()=>{unlock();enterRoom(r.code,r.role)};
@@ -1255,7 +1291,7 @@ function renderRooms(){
 }
 function setPeer(on,text){const el=$('#peer');el.replaceChildren();const d=document.createElement('span');d.className='dot'+(on?' on':'');el.append(d,document.createTextNode(text))}
 function err(t){$('#onerr').textContent=t||''}
-function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,tl:S.tl,res:S.resigned||0,pn:S.pn||{}}}
+function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,tl:S.tl,rn:S.rname||'',res:S.resigned||0,pn:S.pn||{}}}
 const topic=t=>NS+S.code+'/'+t;
 const connected=()=>clients.filter(c=>c.connected);
 const anyLink=()=>connected().length>0||ntfyState==='bağlı';
@@ -1315,7 +1351,9 @@ async function applyOne(st){
   S.seq=st.seq;S.P={b:st.P.b.map(Number),bar:st.P.bar.map(Number),off:st.P.off.map(Number)};S.turn=st.turn===-1?-1:1;
   S.phase=['wait','opening','roll','move','over'].includes(st.phase)?st.phase:'wait';
   S.dice2=Array.isArray(st.dice)?st.dice.map(Number).slice(0,2):[];S.open=Array.isArray(st.open)?st.open.map(Number):null;
-  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;S.resigned=st.res===1?1:st.res===-1?-1:0;S.tl=st.tl===0?0:typeof st.tl==='number'?10:S.tl;
+  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;S.resigned=st.res===1?1:st.res===-1?-1:0;
+  if(typeof st.rn==='string'){const rn=st.rn.trim().slice(0,24);if(rn!==S.rname){S.rname=rn;if(S.code&&myRooms.some(r=>r.code===S.code))saveRoom(S.code,{name:rn})}}
+  S.tl=st.tl===0?0:typeof st.tl==='number'?MOVE_S:S.tl;
   {const pn=st.pn&&typeof st.pn==='object'?st.pn:{};S.pn={w:typeof pn.w==='string'?pn.w.slice(0,20):'',b:typeof pn.b==='string'?pn.b.slice(0,20):''}}
   S.startKey=pkey(S.P);S.sel=null;S.undo=[];
   if(S.phase==='opening'&&isMe(st.lastBy)){S.phase='wait'} // an opening roll interrupted by closing the app: roll it again
@@ -1400,15 +1438,16 @@ function connectAll(){
   status();
 }
 async function enterRoom(code,role,fresh){
-  leave();freshRoom=!!fresh;S.pn=role==='w'?{w:myName,b:''}:{};peerName='';S.mode='online';S.code=code;S.role=role;S.seq=0;S.P=startPos();S.T=null;S.dice2=[];S.lastShow=null;S.score=[0,0];
+  leave();freshRoom=!!fresh;S.rname=fresh?newRoomName:((myRooms.find(x=>x.code===code)||{}).name||'');S.pn=role==='w'?{w:myName,b:''}:{};peerName='';S.mode='online';S.code=code;S.role=role;S.seq=0;S.P=startPos();S.T=null;S.dice2=[];S.lastShow=null;S.score=[0,0];
   S.players={w:role==='w'?myId:'',b:''};S.my=role==='w'?1:0;S.view=role==='b'?-1:1;S.phase='wait';enteredAt=Date.now();lastPeer=0;
   err('');
   const saved=lsGet('tavla-st-'+code,null);
   if(validState(saved))await applyOne(saved);else if(role==='w'){S.seq=1;S.players={w:myId,b:''};lsSet('tavla-st-'+code,JSON.parse(JSON.stringify(stateOut())))}
-  saveRoom(code,{role,open:true});chatLoad();
+  saveRoom(code,{role,open:true,name:S.rname});chatLoad();
   render();connectAll();
 }
 function create(){
+  newRoomName=($('#rname').value||'').trim().slice(0,24);$('#rname').value='';
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
   enterRoom(code,'w',true);
 }
@@ -1436,6 +1475,17 @@ function deleteRoom(code,role){
 }
 function chatTransport(m){pub('chat',{m},false);pub('chatlog',{list:chat.slice(-60)},true)}
 $('#mk').onclick=()=>{unlock();create()};
+function renameRoom(){
+  if(!S.code)return;const n=($('#rname2').value||'').trim().slice(0,24);
+  if(S.role!=='w'){note('Oda adını yalnızca odayı kuran değiştirebilir.',2200);return}
+  S.rname=n;saveRoom(S.code,{name:n});
+  // mid-move the name rides along with the end of the turn; otherwise send it now
+  if(!(S.phase==='move'&&who(S.turn)==='me')){S.seq++;push()}
+  note(n?'Oda adı: '+n:'Oda adı kaldırıldı.',1800);render();
+}
+$('#rnames').onclick=renameRoom;
+$('#rname2').addEventListener('keydown',e=>{if(e.key==='Enter')renameRoom()});
+$('#rname').addEventListener('keydown',e=>{if(e.key==='Enter'){unlock();create()}});
 $('#jn').onclick=()=>{unlock();join($('#code').value)};
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#code').value)});
 $('#lv').onclick=()=>backToList(true);
