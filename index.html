@@ -261,7 +261,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
 /* computers: the title bar moves over the side column, so the board can use the full height and more width */
 @media (min-width:1000px) and (min-height:560px){
   .wrap{grid-template-columns:minmax(0,1fr) clamp(260px,19vw,320px);gap:14px;padding-top:12px;padding-bottom:12px;max-width:none;padding-left:max(1.2vw,12px);padding-right:max(1.2vw,12px)}
-  header.top{position:fixed;top:0;right:0;z-index:30;width:calc(clamp(260px,19vw,320px) + max(1.2vw,12px));padding:10px max(1.2vw,12px) 6px 0;gap:8px}
+  header.top{position:fixed;top:0;right:0;z-index:auto;width:calc(clamp(260px,19vw,320px) + max(1.2vw,12px));padding:10px max(1.2vw,12px) 6px 0;gap:8px}
   header.top h1{font-size:26px}.brand svg{width:26px;height:26px}.brand{gap:7px}
   .panel{margin-top:50px;top:62px;max-height:calc(100vh - 74px)}
   #bd{width:min(100%,calc((100svh - 26px)*var(--ar,1.3889)))}
@@ -1508,7 +1508,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=34;
+const APPV=35;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
