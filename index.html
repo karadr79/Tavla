@@ -106,6 +106,7 @@ details ul{padding-left:18px;margin:6px 0}
 #chatf{display:flex;gap:8px;padding:8px 14px}
 #chati{flex:1 1 auto;width:auto;text-transform:none;letter-spacing:0;font:400 16px Figtree,sans-serif}
 #chatf button{flex:none}
+#bnote{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:min(88%,560px);background:rgba(20,12,6,.9);color:#fbe3a6;border:1px solid #d4a54b;padding:10px 16px;border-radius:14px;font-size:16px;font-weight:600;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.45);z-index:4;pointer-events:none}
 #toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(86%,520px);background:rgba(16,28,23,.94);color:#f6eedb;border:1px solid #e2b45c;padding:10px 14px;border-radius:14px;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.4);cursor:pointer;z-index:5;overflow-wrap:anywhere}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#c8432f;color:#fff;font-size:12px;line-height:20px;margin-left:6px}
 
@@ -225,6 +226,7 @@ details ul{padding-left:18px;margin:6px 0}
       <g id="fly" pointer-events="none"></g>
     </svg>
     <div id="toast" hidden role="status"></div>
+    <div id="bnote" hidden role="status"></div>
     <div id="resq" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="resh">
       <h3 id="resh">Pes etmek mi?</h3>
       <p id="resp">Oyunu bitirmek için kabul edeceğiniz sonucu seçin.</p>
@@ -457,6 +459,17 @@ const colName=c=>c===1?'Beyaz':'Siyah';
 const r6=()=>1+Math.floor(Math.random()*6);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
+/* ================= BOARD NOTICE + WATCHDOG ================= */
+let noteT=null;
+function note(text,ms){const n=$('#bnote');n.textContent=text;n.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>{n.hidden=true},ms||2400)}
+// safety net: if a turn ever gets stuck (busy for too long, or the computer's turn idles), recover and carry on
+let busySince=0,idleSince=0;
+setInterval(()=>{
+  const now=performance.now();
+  if(S.busy){if(!busySince)busySince=now;else if(now-busySince>12000&&!drag){S.busy=false;busySince=0;render();if(S.phase==='move')afterRoll()}}else busySince=0;
+  const aiIdle=S.mode==='ai'&&!S.busy&&!S.think&&who(S.turn)==='ai'&&(S.phase==='roll'||S.phase==='move');
+  if(aiIdle){if(!idleSince)idleSince=now;else if(now-idleSince>6000){idleSince=0;if(S.phase==='roll')aiRoll();else afterRoll()}}else idleSince=0;
+},1000);
 /* ================= CHAT ================= */
 function chatTransport(m){send({t:'chat',m})}
 let chat=[],unread=0,chatOpen=false,toastT=null;
@@ -693,7 +706,7 @@ function panel(){
     if(me&&T){const left=T.need-T.made.length;
       if(T.need===0){m='Oynanacak hamle yok';sub='Sıra karşıya geçiyor…'}
       else if(left>0){m=(S.mode==='local'?colName(S.turn)+': ':'')+'Taşınızı oynayın';sub='Kalan zar: '+T.rem.join(' · ')+' — pulu tutup sürükleyin'}
-      else{m='Hamle tamam';sub='Onaylayın ya da geri alın.';act.textContent='Onayla';act.disabled=S.busy}
+      else{m='Hamle tamam';sub=T.rem.length?'Kalan zar ('+T.rem.join(', ')+') oynanamıyor. Onaylayın ya da geri alın.':'Onaylayın ya da geri alın.';act.textContent='Onayla';act.disabled=S.busy}
       if(left>0)act.textContent='Onayla';
     }else if(who(S.turn)==='ai'){m=S.think?'Yapay zekâ düşünüyor…':'Yapay zekâ oynuyor';sub='Zar: '+S.dice2.join(' · ')}
     else{m='Rakip oynuyor';sub='Zar: '+S.dice2.join(' · ')}
@@ -752,6 +765,7 @@ async function animDice(){
 /* ================= FLOW ================= */
 function newMatch(){S.score=[0,0];newGame()}
 async function newGame(){
+  GEN++;S.busy=false;S.think=false;S.open=null;if(drag)dragEnd(0,0,true);$('#fly').innerHTML='';$('#resq').hidden=true;
   S.lastShow=null;S.P=startPos();S.startKey=pkey(S.P);S.T=null;S.sel=null;S.undo=[];S.winner=0;S.pts=0;S.resigned=0;S.dice2=[];S.flash='';S.last=null;
   if(S.mode==='online'){if(!S.my)return}
   await opening();
@@ -777,7 +791,7 @@ async function roll(){
 function afterRoll(){
   if(S.phase!=='move')return;
   const c=S.turn;
-  if(S.T&&S.T.need===0){if(who(c)!=='remote'){S.flash='Oynanacak hamle yok';render();setTimeout(()=>{S.flash='';endTurn()},1500)}return}
+  if(S.T&&S.T.need===0){if(who(c)!=='remote'){const g=GEN;const ds=S.dice2.join('-');S.flash='Oynanacak hamle yok';note((who(c)==='ai'?'Yapay zekâ':S.mode==='local'?colName(c):'Siz')+': '+ds+' ile oynanabilecek hamle yok'+(S.P.bar[ci(c)]?' (kırık taş giremiyor)':'')+', sıra geçiyor.',2600);render();setTimeout(()=>{if(g!==GEN||S.phase!=='move'||S.turn!==c)return;S.flash='';endTurn()},2300)}return}
   if(who(c)==='ai')aiMove();
   else if(who(c)==='me'){autoSel();render()}
 }
@@ -820,7 +834,7 @@ function endTurn(){
   if(S.mode==='online'){S.seq++;push(true)}
   S.startKey=pkey(S.P);
   render();save();
-  if(who(S.turn)==='ai')setTimeout(aiRoll,650);
+  if(who(S.turn)==='ai'){const g=GEN;setTimeout(()=>{if(g===GEN)aiRoll()},650)}
 }
 /* ---- resign: the player on turn may concede a single game (1) or a gammon/mars (2) */
 function resigner(){
@@ -867,11 +881,14 @@ async function aiMove(){
   if(S.mode!=='ai')return;const g=GEN;
   S.think=true;render();await wait(60);if(g!==GEN)return;
   const c=S.turn;const t0=performance.now();
-  const moves=chooseAI(S.P,c,S.T,S.level);
+  const T0=S.T;if(!T0){S.think=false;return}
+  const moves=chooseAI(S.P,c,{dice:T0.dice,rem:T0.rem.slice(),need:Math.max(0,T0.need-T0.made.length),allowed:T0.made.length?null:T0.allowed,made:[]},S.level);
   const el=performance.now()-t0;if(el<500)await wait(500-el);if(g!==GEN)return;
   S.think=false;S.busy=true;render();
   for(const m of moves){if(g!==GEN)return;const r=doMove(S.P,c,m.from,m.d);await animMove(c,r.m,S.P);if(g!==GEN)return;S.P=r.Q;S.T.made.push(r.m);S.T.rem.splice(S.T.rem.indexOf(m.d),1);drawCheckers(S.P);drawDice();await wait(140)}
-  S.busy=false;await wait(250);if(g===GEN)endTurn();
+  S.busy=false;
+  if(S.T&&S.T.rem.length&&S.T.made.length<S.T.dice.length){note('Yapay zekâ: kalan zar ('+S.T.rem.join(', ')+') kurallara göre oynanamıyor.',2400);render();await wait(1300);if(g!==GEN)return}
+  await wait(250);if(g===GEN)endTurn();
 }
 
 /* ================= SETTINGS SHEET ================= */
