@@ -223,6 +223,13 @@ body.shk{animation:shk .55s ease}
 @keyframes lv{0%{box-shadow:0 0 0 0 rgba(47,191,113,.6)}70%{box-shadow:0 0 0 9px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
 @media(prefers-reduced-motion:reduce){.live{animation:none}}
 @media (orientation:landscape) and (max-height:600px){.ctab{min-height:42px;font-size:14px;padding:6px 10px}.ctab small{display:none}.oncard{border-width:1.5px}}
+
+/* game offer straight from the online list */
+.onl .onb{grid-column:3;grid-row:1/3;display:flex;gap:6px}
+.offer{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+.offer[hidden]{display:none}
+.offer .box{background:var(--bg);color:var(--ink);border:2px solid #e2b45c;border-radius:18px;padding:22px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.offer h3{font:400 28px Marcellus,serif;margin:0 0 8px}.offer p{margin:0 0 16px}
 </style>
 
 </head>
@@ -321,7 +328,8 @@ body.shk{animation:shk .55s ease}
       <div class="rbtns"><button id="res1" class="pri">Yenilgiyi kabul et · 1 sayı</button><button id="res2">Marsı kabul et · 2 sayı</button><button id="resx">Vazgeç</button></div>
       <p class="note" id="resn"></p>
     </div></div>
-    <div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><p id="ovq"></p><div class="ovbs"><button id="ovb" class="pri">Evet, oynayalım</button><button id="ovn">Hayır</button></div></div></div>
+    <div id="offer" class="offer" hidden role="dialog" aria-modal="true" aria-labelledby="offh"><div class="box"><h3 id="offh">Oyun teklifi</h3><p id="offp"></p><div class="ovbs"><button id="offy" class="pri" type="button">Kabul et, oynayalım</button><button id="offn" type="button">Şimdi değil</button></div></div></div>
+<div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><p id="ovq"></p><div class="ovbs"><button id="ovb" class="pri">Evet, oynayalım</button><button id="ovn">Hayır</button></div></div></div>
   </section>
 
   <aside class="panel">
@@ -1414,7 +1422,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=24;
+const APPV=25;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1726,8 +1734,9 @@ function renderOnline(){
     const nm=document.createElement('b');nm.textContent=shownName(p.n)+(isMe(id)?' (siz)':'');
     const st=document.createElement('small');st.textContent=isMe(id)?myStatus():p.s;
     const mb=document.createElement('button');mb.type='button';
-    if(isMe(id)){mb.hidden=true}else{const u=dms[id]&&dms[id].unread;mb.textContent='Mesaj';if(u){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(u);mb.append(bd)}mb.onclick=()=>{unlock();openDM(id,p.n)}}
-    r.append(av,nm,st,mb);box.append(r)}
+    const gb=document.createElement('button');gb.type='button';gb.className='pri';gb.textContent='Oyna';gb.title=shownName(p.n)+' ile oyna';
+    if(isMe(id)){mb.hidden=true;gb.hidden=true}else{gb.onclick=()=>{unlock();offerGame(id,p.n)};const u=dms[id]&&dms[id].unread;mb.textContent='Mesaj';if(u){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(u);mb.append(bd)}mb.onclick=()=>{unlock();openDM(id,p.n)}}
+    const bx=document.createElement('span');bx.className='onb';bx.append(gb,mb);r.append(av,nm,st,bx);box.append(r)}
 }
 function renderAdmin(){
   $('#adm0').hidden=isAdmin;$('#adm1').hidden=!isAdmin;if(!isAdmin)return;
@@ -1801,6 +1810,7 @@ function dmIn(m,quiet){
   const viewing=dmPeer===from&&!$('#dmsh').hidden&&!document.hidden;
   if(!viewing){c.unread=(c.unread||0)+1;if(!quiet){const t=$('#toast');t.dataset.dm=from;t.textContent=peerLabel(from)+': '+(nd?'sizi dürttü!':inv?'Seni oyuna davet ediyor 🎲':text);t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},5000)}}
   if(!quiet){if(nd){if(Date.now()-ts<60000)buzz()}else playMsg()}
+  if(inv&&!quiet&&Date.now()-ts<5*60000)showOffer(from,inv);
   dmSave();renderDM();renderOnline();
 }
 function dmPost(to,m){const msg=JSON.stringify(m);for(const cl of lobby){try{cl.publish(NS+'dm/'+to,msg,{qos:1,retain:false})}catch(e){}}
@@ -1864,7 +1874,7 @@ function renderDM(){
     box.append(d)}
   if(atEnd||box.dataset.first!=='0'){box.scrollTop=box.scrollHeight;box.dataset.first='0'}
 }
-$('#dmquick').replaceChildren(...[['Oyuna davet et',()=>{if(!dmPeer)return;const to=dmPeer;let code=S.mode==='online'&&S.code&&S.role==='w'&&!S.players.b?S.code:'';if(!code){create();code=S.code}if(code){dmSend(to,'',code);note('Davet gönderildi; arkadaşınız katılınca oyun başlar.',2600)}}],['Selam!',()=>dmPeer&&dmSend(dmPeer,'Selam!')],['Bir el atalım mı?',()=>dmPeer&&dmSend(dmPeer,'Bir el atalım mı?')],['Birazdan geliyorum',()=>dmPeer&&dmSend(dmPeer,'Birazdan geliyorum')]].map(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b}));
+$('#dmquick').replaceChildren(...[['Oyuna davet et',()=>{if(dmPeer)offerGame(dmPeer)}],['Selam!',()=>dmPeer&&dmSend(dmPeer,'Selam!')],['Bir el atalım mı?',()=>dmPeer&&dmSend(dmPeer,'Bir el atalım mı?')],['Birazdan geliyorum',()=>dmPeer&&dmSend(dmPeer,'Birazdan geliyorum')]].map(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b}));
 $('#dmf').addEventListener('submit',e=>{e.preventDefault();if(!dmPeer)return;const i=$('#dmi');if(dmEdit)dmEditSave(i.value);else dmSend(dmPeer,i.value);i.value='';i.focus()});
 $('#dmedx').onclick=()=>dmEditSet(null);
 $('#dmnd').onclick=()=>{unlock();dmNudge()};
@@ -1895,6 +1905,29 @@ try{landMQ.addEventListener('change',()=>{if(drag)dragEnd(0,0,true);setK();if(!S
 $('#playon').onclick=()=>{actx();openSets(true);const b=$('#mode button[data-v=online]');if(S.mode!=='online'&&b)b.click();setTimeout(()=>{const r=$('#rooms')||b;try{r&&r.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)};
 function ctaRender(){const on=S.mode==='online'&&S.code;$('#playonb').textContent=on?'Oda '+S.code:'Çevrim içi oyna';if(on)$('#playons').textContent='Odayı yönet, arkadaşını davet et'}
 setInterval(ctaRender,1000);ctaRender();
+
+// tap "Oyna" next to someone online: a room is set up for you and they get an offer they can accept with one tap
+function offerGame(to,name){
+  const playing=S.mode==='online'&&S.code&&S.players&&S.players.w&&S.players.b&&['opening','roll','move'].includes(S.phase);
+  if(playing){note('Önce sürmekte olan oyunu bitirin.',2400);return}
+  let code=S.mode==='online'&&S.code&&S.role==='w'&&!(S.players&&S.players.b)?S.code:'';
+  if(!code){create();code=S.code}
+  if(!code)return;
+  dmSend(to,'',code);openSets(false);
+  note(peerLabel(to)+' adlı oyuncuya oyun teklifi gönderildi. Kabul edince oyun başlar.',3200);
+}
+let offerT=0,offerFrom='',offerCode='';
+function showOffer(from,code){
+  if(S.mode==='online'&&S.code===code)return;
+  offerFrom=from;offerCode=code;
+  $('#offp').textContent=peerLabel(from)+' sizi tavla oynamaya davet ediyor.';
+  {const t=$('#toast');if(t)t.hidden=true}
+  $('#offer').hidden=false;try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
+  try{$('#offy').focus({preventScroll:true})}catch(e){}
+  clearTimeout(offerT);offerT=setTimeout(()=>{$('#offer').hidden=true},120000);
+}
+$('#offy').onclick=()=>{unlock();$('#offer').hidden=true;clearTimeout(offerT);const t=$('#toast');if(t)t.hidden=true;closeDM();openSets(false);join(offerCode)};
+$('#offn').onclick=()=>{$('#offer').hidden=true;clearTimeout(offerT);if(offerFrom)dmSend(offerFrom,'Şimdi oynayamıyorum, sonra oynayalım.');note('Teklif geri çevrildi.',1800)};
 /* ================= BOOT ================= */
 const booted=load();S.startKey=pkey(S.P);if(!booted)S.mode='ai';render();
 gateReady.then(()=>{if(booted){if(S.phase==='roll'&&who(S.turn)==='ai')setTimeout(aiRoll,700)}else newMatch()});
