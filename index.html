@@ -120,7 +120,7 @@ details ul{padding-left:18px;margin:6px 0}
 .onl .av{grid-row:1/3}.onl button{grid-column:3;grid-row:1/3}
 .abar{display:grid;grid-template-columns:4.6em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px;margin:3px 0}.abar i{display:block;height:12px;border-radius:6px;background:#e2b45c;min-width:2px}.abar span:last-child{text-align:right;font-weight:600}
 .onl button{min-height:36px;padding:0 10px;font-size:13px;position:relative}
-.onlhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.onlhd h2{margin:0}
+.onlhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}.onlhd h2{flex:1 1 auto}.onlhd .bts{display:flex;gap:6px}.onlhd h2{margin:0}
 .onlhd button{min-height:36px;padding:0 12px;font-size:13px}
 .conv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-radius:0;min-height:56px;text-align:left;width:100%;font-weight:400}
 .conv:hover{background:var(--btnh)}.conv small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -363,7 +363,7 @@ body.shk{animation:shk .55s ease}
     <div class="card" id="rmini" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="rmname">Radyo</b><small id="rmstat">Çalıyor</small></span><button id="rmbtn" type="button">Durdur</button></div>
     <div class="card oncard" id="onlc">
       <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
-      <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><button id="dmopen">Mesajlar</button></div>
+      <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><span class="bts"><button id="gopen" type="button" title="Çevrim içi herkesle sohbet">Genel sohbet</button><button id="dmopen">Mesajlar</button></span></div>
       <div id="onll"><p class="note">Bağlanıyor…</p></div>
     </div>
     <div class="card">
@@ -1492,7 +1492,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=29;
+const APPV=30;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1773,13 +1773,14 @@ function lobbyConnect(){
     let c;try{c=mqtt.connect(url,{clientId:'tl_'+Math.random().toString(36).slice(2,12),keepalive:30,reconnectPeriod:5000,connectTimeout:9000,clean:true,protocolVersion:4,will:lwtFor()})}catch(e){continue}
     lobby.push(c);
     c.on('connect',()=>{
-      const subs=[NS+'presence/+',NS+'dm/'+myId];if(isAdmin)for(const d of lastDays(7))subs.push(NS+'day/'+d+'/+');
+      const subs=[NS+'presence/+',NS+'dm/'+myId,NS+'lobbychat'];if(isAdmin)for(const d of lastDays(7))subs.push(NS+'day/'+d+'/+');
       c.subscribe(subs,{qos:0},()=>heartbeat());renderOnline();
     });
     c.on('message',(t,buf)=>{
       const txt=typeof buf==='string'?buf:new TextDecoder().decode(buf);let m=null;if(txt){try{m=JSON.parse(txt)}catch(e){return}}
       const parts=t.slice(NS.length).split('/');
       if(parts[0]==='dm'&&parts.length===2&&parts[1]===myId){if(m)dmIn(m);return}
+      if(parts[0]==='lobbychat'&&parts.length===1){if(m)gIn(m);return}
       if(parts[0]==='presence'&&parts.length===2){const id=parts[1].slice(0,48);
         if(!m){delete presence[id];seenOnline.delete(id)}else if(typeof m.n==='string'){presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4)};if(Date.now()-presence[id].ts<150000)onlineNotice(id,presence[id])}
         renderOnline()}
@@ -1865,7 +1866,7 @@ setTimeout(dmPrune,0);setInterval(dmPrune,60000);
 const dmTopicN=id=>'tavla-krd7-dm-'+id;
 function dmSave(){const ids=Object.keys(dms).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0)).slice(0,30);const o={};for(const k of ids){const c=dms[k];c.msgs=c.msgs.slice(-100);o[k]=c}dms=o;lsSet('tavla-dms',dms)}
 function dmConv(id,name){const c=dms[id]||(dms[id]={n:name||'?',msgs:[],unread:0,t:0});if(name)c.n=String(name).slice(0,20);return c}
-function peerLabel(id){const p=presence[id];return shownName((p&&p.n)||(dms[id]&&dms[id].n)||'?')}
+function peerLabel(id){if(id===GALL)return 'Genel sohbet';const p=presence[id];return shownName((p&&p.n)||(dms[id]&&dms[id].n)||'?')}
 function dmIn(m,quiet){
   if(typeof m.id!=='string'||typeof m.from!=='string'||isMe(m.from)||m.to!==myId)return;
   if(!fresh(m))return;
@@ -1886,10 +1887,11 @@ function dmIn(m,quiet){
   if(inv&&!quiet&&Date.now()-ts<5*60000)showOffer(from,inv);
   dmSave();renderDM();renderOnline();
 }
-function dmPost(to,m){const msg=JSON.stringify(m);for(const cl of lobby){try{cl.publish(NS+'dm/'+to,msg,{qos:1,retain:false})}catch(e){}}
+function dmPost(to,m){if(to===GALL)return groupPost(m);const msg=JSON.stringify(m);for(const cl of lobby){try{cl.publish(NS+'dm/'+to,msg,{qos:1,retain:false})}catch(e){}}
   const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';fetch(base+dmTopicN(to),{method:'POST',body:msg}).catch(()=>{})}
 function dmSend(to,text,inv){
   text=(text||'').trim().slice(0,300);if(!text&&!inv)return;
+  if(to===GALL){if(inv)return;const now=Date.now();gTimes=gTimes.filter(t=>now-t<10000);if(gTimes.length>=5){note('Biraz yavaş yazın.',1400);return}gTimes.push(now)}
   const m={id:myId.slice(-8)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),from:myId,fn:myName,to,text,inv:inv||'',ts:Date.now()};
   const c=dmConv(to,presence[to]&&presence[to].n);c.msgs.push({id:m.id,me:true,text:m.text,inv:m.inv,ts:m.ts});c.t=m.ts;dmSave();renderDM();
   dmPost(to,m);
@@ -1909,7 +1911,34 @@ function dmInbox(){ // offline delivery: replay the last 12 h of our ntfy inbox 
   es.onmessage=e=>{let w,m;try{w=JSON.parse(e.data);m=JSON.parse(w.message)}catch(x){return}if(m&&typeof m==='object')dmIn(m,(+w.time||0)*1000<t0-5000&&false)};
   es.onerror=()=>{if(es.readyState===2){dmES=null;setTimeout(dmInbox,8000)}};
 }
-function unreadTotal(){return Object.values(dms).reduce((a,c)=>a+(c.unread||0),0)}
+function unreadTotal(){return Object.entries(dms).reduce((a,[k,c])=>a+(k===GALL?0:(c.unread||0)),0)}
+/* ---- Genel sohbet: one room that everyone online writes in. MQTT for live delivery, an ntfy topic for the last 2 hours */
+const GALL='ALL',LOBBY_NTFY='tavla-krd7-genel-5d1c3a';let gTimes=[],gES=null;
+function groupPost(m){const msg=JSON.stringify(m);for(const cl of lobby){try{cl.publish(NS+'lobbychat',msg,{qos:1,retain:false})}catch(e){}}
+  const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';fetch(base+LOBBY_NTFY,{method:'POST',body:msg}).catch(()=>{})}
+function gIn(m){
+  if(!m||typeof m!=='object'||typeof m.id!=='string'||typeof m.from!=='string'||m.to!==GALL||isMe(m.from))return;
+  if(!fresh(m))return;
+  const del=!!m.del,text=del||typeof m.text!=='string'?'':m.text.trim().slice(0,300);if(!text&&!del)return;
+  const from=m.from.slice(0,48),fn=String((presence[from]&&presence[from].n)||m.fn||'?').slice(0,20);
+  const c=dmConv(GALL,'Genel sohbet'),ed=del?0:Math.min(+m.ed||0,Date.now()+6e4);
+  const x=c.msgs.find(y=>y.id===m.id);
+  if(x){if(!x.me&&x.from===from&&msgUpdate(x,{del,text,ed})){dmSave();renderDM()}return}
+  const ts=Math.min(+m.ts||Date.now(),Date.now()+6e4);
+  const o={id:m.id.slice(0,48),me:false,from,fn,text,inv:'',ts};if(del)o.del=1;if(ed)o.ed=ed;
+  c.msgs.push(o);c.msgs.sort((a,b)=>a.ts-b.ts);c.t=Math.max(c.t||0,ts);
+  if(del){dmSave();renderDM();return}
+  const viewing=dmPeer===GALL&&!$('#dmsh').hidden&&!document.hidden;
+  if(!viewing&&Date.now()-ts<5*60000){c.unread=(c.unread||0)+1;const t=$('#toast');t.dataset.dm=GALL;t.textContent='Genel sohbet · '+shownName(fn)+': '+text;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500);playMsg()}
+  dmSave();renderDM();renderOnline();
+}
+function gInbox(){
+  if(!window.EventSource||gES)return;const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
+  const es=new EventSource(base+LOBBY_NTFY+'/sse?since=2h');gES=es;
+  es.onmessage=e=>{let w,m;try{w=JSON.parse(e.data);m=JSON.parse(w.message)}catch(x){return}gIn(m)};
+  es.onerror=()=>{if(es.readyState===2){gES=null;setTimeout(gInbox,8000)}};
+}
+$('#gopen').onclick=()=>{unlock();openDM(GALL,'Genel sohbet')};
 function openDM(id,name){
   $('#toast').hidden=true;$('#dmsh').hidden=false;if(dmEdit)dmEditSet(null,true);dmSel=null;
   if(id){dmPeer=id;const c=dmConv(id,name);c.unread=0;dmSave();setTimeout(()=>{try{$('#dmi').focus({preventScroll:true})}catch(e){}},60)}else dmPeer=null;
@@ -1918,30 +1947,31 @@ function openDM(id,name){
 function closeDM(){if(dmEdit)dmEditSet(null,true);dmSel=null;$('#dmsh').hidden=true;dmPeer=null;renderOnline()}
 function renderDM(){
   const n=unreadTotal(),ob=$('#dmopen');ob.replaceChildren(document.createTextNode('Mesajlar'));if(n){const b=document.createElement('span');b.className='badge';b.textContent=n>9?'9+':String(n);ob.append(b)}
+  {const g=(dms[GALL]&&dms[GALL].unread)||0,gb=$('#gopen');gb.replaceChildren(document.createTextNode('Genel sohbet'));if(g){const b=document.createElement('span');b.className='badge';b.textContent=g>9?'9+':String(g);gb.append(b)}}
   if($('#dmsh').hidden)return;
   const box=$('#dmlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.replaceChildren();
-  const inConv=!!dmPeer;$('#dmnd').hidden=!inConv;$('#dmback').hidden=!inConv;$('#dmf').hidden=!inConv;$('#dmquick').hidden=!inConv;
+  const inConv=!!dmPeer,isG=dmPeer===GALL;$('#dmnd').hidden=!inConv||isG;{const q=$('#dmquick').firstElementChild;if(q)q.hidden=isG}$('#dmback').hidden=!inConv;$('#dmf').hidden=!inConv;$('#dmquick').hidden=!inConv;
   if(!inConv){
     $('#dmh').textContent='Mesajlar';
-    const ids=Object.keys(dms).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0));
-    if(!ids.length){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Çevrim içi oyuncular listesinde birinin yanındaki “Mesaj”a dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
+    dmConv(GALL,'Genel sohbet');const ids=[GALL,...Object.keys(dms).filter(k=>k!==GALL).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0))];
+    if(ids.length<2){const p=document.createElement('p');p.className='chempty';p.textContent='Özel mesajınız yok. Birine yazmak için çevrim içi listesinde adının yanındaki “Mesaj”a dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
     for(const id of ids){const c=dms[id],last=[...c.msgs].reverse().find(m=>!m.hid);const b=document.createElement('button');b.type='button';b.className='conv';
-      const av=document.createElement('span');av.className='av';av.style.cssText='width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2a1a05;background:#e2b45c';av.textContent=(c.n||'?').slice(0,1).toLocaleUpperCase('tr');
+      const av=document.createElement('span');av.className='av';av.style.cssText='width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2a1a05;background:#e2b45c';av.textContent=id===GALL?'#':(c.n||'?').slice(0,1).toLocaleUpperCase('tr');
       const mid=document.createElement('span');const nm=document.createElement('b');nm.textContent=peerLabel(id);if(presence[id]&&Date.now()-presence[id].ts<150000){const d=document.createElement('span');d.className='dot2';d.title='çevrim içi';nm.append(d)}
-      const sm=document.createElement('small');sm.textContent=last?(last.me?'Siz: ':'')+(last.nd?'Dürtme':last.del?'Mesaj geri alındı':last.inv?'Oyun daveti':last.text):'';mid.append(nm,sm);
+      const sm=document.createElement('small');sm.textContent=id===GALL&&!last?'Çevrim içi herkesle yazışın':last?(last.me?'Siz: ':id===GALL?shownName(last.fn||'?')+': ':'')+(last.nd?'Dürtme':last.del?'Mesaj geri alındı':last.inv?'Oyun daveti':last.text):'';mid.append(nm,sm);
       const rt=document.createElement('span');if(c.unread){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(c.unread);rt.append(bd)}
       b.append(av,mid,rt);b.onclick=()=>openDM(id);box.append(b)}
     return;
   }
-  const c=dmConv(dmPeer),online=presence[dmPeer]&&Date.now()-presence[dmPeer].ts<150000;
-  $('#dmh').textContent=peerLabel(dmPeer)+(online?'':' · çevrim dışı');
-  if(!c.msgs.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent=(online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; 2 saat içinde açarsa mesajınız ona ulaşır.')+' Mesajlar 2 saat sonra silinir.';box.append(p)}
+  const c=dmConv(dmPeer),online=isG||presence[dmPeer]&&Date.now()-presence[dmPeer].ts<150000;
+  $('#dmh').textContent=isG?'Genel sohbet · herkes':peerLabel(dmPeer)+(online?'':' · çevrim dışı');
+  if(!c.msgs.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent=isG?'Burayı çevrim içi herkes görür. İlk mesajı siz yazın! Mesajlar 2 saat sonra silinir.':(online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; 2 saat içinde açarsa mesajınız ona ulaşır.')+' Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of c.msgs){if(m.hid)continue;
     if(m.nd){const p=document.createElement('p');p.className='sysm';p.textContent=(m.me?'Dürttünüz':peerLabel(dmPeer)+' sizi dürttü')+' · '+hm(m.ts);box.append(p);continue}
-    const d=document.createElement('div');d.className='msg'+(m.me?' me':'')+(m.del?' del':'');if(!m.me)tintMsg(d,dmPeer);
+    const d=document.createElement('div');d.className='msg'+(m.me?' me':'')+(m.del?' del':'');if(!m.me)tintMsg(d,isG?m.from:dmPeer);
     d.textContent=m.del?(m.me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.inv?(m.me?'Oyun daveti gönderdiniz · oda '+m.inv:'Sizi Tavla oyununa davet ediyor · oda '+m.inv):m.text;
     if(m.inv&&!m.me&&!m.del){const j=document.createElement('button');j.type='button';j.className='pri inv';j.textContent='Katıl';j.onclick=e=>{e.stopPropagation();closeDM();openSets(false);join(m.inv)};d.append(j)}
-    const sm=document.createElement('small');sm.textContent=(m.me?'Siz':peerLabel(dmPeer))+' · '+new Date(m.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.ed?' · düzenlendi':'');d.append(sm);
+    const sm=document.createElement('small');sm.textContent=(m.me?'Siz':isG?shownName(m.fn||'?'):peerLabel(dmPeer))+' · '+new Date(m.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.ed?' · düzenlendi':'');d.append(sm);
     d.onclick=()=>{dmSel=dmSel===m.id?null:m.id;renderDM()};
     if(dmSel===m.id)d.append(actRow(m.me&&!m.del?[...(m.inv?[]:[['Düzenle',()=>dmEditSet(m.id)]]),['Herkesten geri al',()=>dmUnsend(m.id)],['Benden sil',()=>dmHide(m.id)]]:[['Benden sil',()=>dmHide(m.id)]],()=>{dmSel=null}));
     box.append(d)}
@@ -1960,7 +1990,7 @@ $('#msnd').onclick=e=>{const b=e.target.closest('button');if(!b)return;msgSound=
 document.querySelectorAll('#msnd button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===(msgSound?'1':'0')));
 renderDM();
 renderAdmin();renderOnline();
-gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
+gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();gInbox();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
 
 /* ================= LAYOUT (portrait / landscape) ================= */
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
