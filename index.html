@@ -193,6 +193,8 @@ details ul{padding-left:18px;margin:6px 0}
         <g id="rosw" fill="none" stroke="#c9b48a" stroke-width="1.4"><circle r="6"/><path d="M0-12 4-4 12 0 4 4 0 12-4 4-12 0-4-4Z"/></g>
         <g id="cw"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".38"/><circle cy="5" r="31" fill="#a8946d"/><circle r="31" fill="url(#gw)" stroke="#b5a37e" stroke-width="1.2"/><circle r="24.5" fill="none" stroke="#d2c29e" stroke-width="2.2"/><circle r="23" fill="none" stroke="#fff" stroke-width="1" opacity=".6"/><use href="#rosw"/><ellipse cx="-10" cy="-13" rx="13" ry="7" transform="rotate(-30 -10 -13)" fill="url(#gloss)"/></g>
         <g id="cb"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".45"/><circle cy="5" r="31" fill="#070403"/><circle r="31" fill="url(#gb)" stroke="url(#gold)" stroke-width="2.6"/><circle r="24.5" fill="none" stroke="#d4a54b" stroke-width="1.6" opacity=".85"/><g stroke="#d4a54b" opacity=".9" fill="none" stroke-width="1.4"><circle r="6"/><path d="M0-12 4-4 12 0 4 4 0 12-4 4-12 0-4-4Z"/></g><ellipse cx="-10" cy="-13" rx="13" ry="7" transform="rotate(-30 -10 -13)" fill="url(#gloss)" opacity=".35"/></g>
+        <linearGradient id="pearl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfaf3"/><stop offset=".25" stop-color="#e3f2ee"/><stop offset=".5" stop-color="#f6e4ef"/><stop offset=".75" stop-color="#e2e9f8"/><stop offset="1" stop-color="#fff6e2"/></linearGradient>
+        <linearGradient id="pearl2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4eefb"/><stop offset=".35" stop-color="#fbf5ea"/><stop offset=".65" stop-color="#e6f5ef"/><stop offset="1" stop-color="#f5e3ee"/></linearGradient>
         <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#f2c867"/></marker>
       </defs>
       <g id="stat">
@@ -214,7 +216,8 @@ details ul{padding-left:18px;margin:6px 0}
       <rect x="926" y="20" width="56" height="330" rx="6" fill="url(#fp)"/><rect x="926" y="370" width="56" height="330" rx="6" fill="url(#fp)"/>
       <g id="tri"></g>
       <rect x="20" y="20" width="408" height="680" fill="url(#vig)" pointer-events="none"/><rect x="500" y="20" width="408" height="680" fill="url(#vig)" pointer-events="none"/>
-      <g fill="none" stroke="url(#gold)" stroke-width="1.6" opacity=".85"><rect x="17" y="17" width="414" height="686" rx="6"/><rect x="497" y="17" width="414" height="686" rx="6"/><rect x="923" y="17" width="62" height="686" rx="7"/></g>
+      <g fill="none" stroke="url(#pearl)" stroke-width="2.6"><rect x="17" y="17" width="414" height="686" rx="6"/><rect x="497" y="17" width="414" height="686" rx="6"/><rect x="923" y="17" width="62" height="686" rx="7"/></g>
+      <g id="inlay" pointer-events="none"></g>
       <g id="hit"></g>
       </g>
       <g id="lbl" font-family="Figtree,sans-serif" font-size="13" font-weight="700" fill="#f1dfb0" text-anchor="middle" opacity=".8" pointer-events="none"></g>
@@ -282,11 +285,13 @@ details ul{padding-left:18px;margin:6px 0}
         <li>Beyaz taşlar saat yönünün tersine, sağ alttaki eve; siyahlar karşı yönde ilerler.</li>
         <li>Taşı parmağınızla ya da fareyle sürükleyip bırakın; isterseniz taşa dokunup parlayan hedefe de dokunabilirsiniz. İki zarın toplamı kadar uzağa tek seferde götürebilirsiniz. Kırık taş önce bara, sonra rakibin evinden girer.</li>
         <li>İki zarı da oynamak zorunludur; yalnız biri oynanabiliyorsa büyük zar oynanır. Çift atınca dört hamle.</li>
+        <li>Kendi evinizde (son 6 hane) rakip pulunu kıran pul, o el içinde oradan oynanamaz; kırıp kaçmak yok.</li>
         <li>Tüm taşlar evdeyken toplama başlar. Rakip hiç taş toplamadan kaybederse <b>mars</b>: 2 sayı.</li>
         <li>Hamle bitince zarlara ya da Onayla’ya dokunun; o ana kadar Geri al serbest.</li>
         <li>Telefona kurmak için: iPhone’da Safari’de Paylaş → Ana Ekrana Ekle; Android’de Chrome menüsü → Uygulamayı yükle.</li>
       </ul>
       <p class="note">Ses kayıtları: 3D Dice dice-box (MIT), fastmotion SFX (CC0). Bağlantı: MQTT.js (MIT) ve herkese açık EMQX ile HiveMQ sunucuları.</p>
+      <p class="note">Sürüm 9</p>
     </details>
      </div>
     </div>
@@ -328,12 +333,14 @@ $('#thm').onclick=e=>{const b=e.target.closest('button');if(!b)return;themeChoic
 const ci=c=>c===1?0:1;
 const ix=(c,p)=>c===1?p:23-p;
 const own=(P,c,p)=>P.b[ix(c,p)]*c;
-const clone=P=>({b:P.b.slice(),bar:P.bar.slice(),off:P.off.slice()});
+// P.lk: home points (mover's view) where a checker hit this turn; that checker may not move again this turn (no hit-and-run at home)
+const clone=P=>({b:P.b.slice(),bar:P.bar.slice(),off:P.off.slice(),lk:P.lk?P.lk.slice():[]});
+const locked=(P,p)=>P.lk?P.lk.reduce((n,x)=>n+(x===p),0):0;
 function startPos(){const b=Array(24).fill(0);b[23]=2;b[12]=5;b[7]=3;b[5]=5;b[0]=-2;b[11]=-5;b[16]=-3;b[18]=-5;return{b,bar:[0,0],off:[0,0]}}
 function allHome(P,c){if(P.bar[ci(c)])return false;for(let p=6;p<24;p++)if(own(P,c,p)>0)return false;return true}
 function canMove(P,c,from,d){
   if(P.bar[ci(c)]>0){if(from!==24)return false;return own(P,c,24-d)>=-1}
-  if(from===24||own(P,c,from)<=0)return false;
+  if(from===24||own(P,c,from)-locked(P,from)<=0)return false;
   const to=from-d;
   if(to>=0)return own(P,c,to)>=-1;
   if(!allHome(P,c))return false;
@@ -345,11 +352,11 @@ function doMove(P,c,from,d){
   const Q=clone(P),k=ci(c);let to=from-d,hit=false;
   if(from===24)Q.bar[k]--;else Q.b[ix(c,from)]-=c;
   if(to<0){to=-1;Q.off[k]++}
-  else{const i=ix(c,to);if(Q.b[i]*c===-1){Q.b[i]=0;Q.bar[1-k]++;hit=true}Q.b[i]+=c}
+  else{const i=ix(c,to);if(Q.b[i]*c===-1){Q.b[i]=0;Q.bar[1-k]++;hit=true;if(to<6)Q.lk.push(to)}Q.b[i]+=c}
   return{Q,m:{from,to,d,hit}};
 }
-const pkey=P=>P.b.join(',')+'|'+P.bar.join(',')+'|'+P.off.join(',');
-function froms(P,c){if(P.bar[ci(c)]>0)return[24];const r=[];for(let p=0;p<24;p++)if(own(P,c,p)>0)r.push(p);return r}
+const pkey=P=>P.b.join(',')+'|'+P.bar.join(',')+'|'+P.off.join(',')+(P.lk&&P.lk.length?'|L'+P.lk.slice().sort().join(','):'');
+function froms(P,c){if(P.bar[ci(c)]>0)return[24];const r=[];for(let p=0;p<24;p++)if(own(P,c,p)-locked(P,p)>0)r.push(p);return r}
 function maxPlay(P,c,dice,memo){
   if(!dice.length)return 0;
   memo=memo||new Map();
@@ -591,7 +598,7 @@ function countAt(P,c,p){return p===24?P.bar[ci(c)]:p===-1?P.off[ci(c)]:Math.max(
     t+=`<path d="M${x-33} ${y0} L${x+33} ${y0} L${x} ${y1} Z" fill="#000" opacity=".22" transform="translate(3 ${4*dir})"/>`+
        `<path d="M${x-33} ${y0} L${x+33} ${y0} L${x} ${y1} Z" fill="${fill}" stroke="#2a1207" stroke-opacity=".45"/>`+
        `<path d="M${x-22} ${y0+8*dir} L${x+22} ${y0+8*dir} L${x} ${y1-40*dir} Z" fill="none" stroke="${inl}" stroke-width="1.3" opacity=".7"/>`+
-       `<path d="M${x} ${y0+18*dir} l6 ${9*dir} -6 ${9*dir} -6 ${-9*dir}Z" fill="${alt?'#9c2a22':'#f1dfb0'}" opacity=".75"/>`;
+       `<path d="M${x} ${y0+16*dir} l7 ${10*dir} -7 ${10*dir} -7 ${-10*dir}Z" fill="url(#${alt?'pearl':'pearl2'})" stroke="#3b1d0c" stroke-opacity=".5" stroke-width=".8"/>`;
     h+=`<rect data-h="p${i}" x="${x-34}" y="${top?20:380}" width="68" height="320" fill="transparent"/>`;
   }
   $('#tri').innerHTML=t;
@@ -600,6 +607,25 @@ function countAt(P,c,p){return p===24?P.bar[ci(c)]:p===-1?P.off[ci(c)]:Math.max(
   let g='';let sd=7;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
   for(let i=0;i<70;i++){const y=rnd()*720,a=rnd()*24-12,b=rnd()*24-12,lt=rnd()<.45;
     g+=`<path d="M-10 ${y} C260 ${y+a} 560 ${y-b} 1010 ${y+a*.6}" stroke="${lt?'#b77a45':'#140700'}" stroke-width="${(.6+rnd()*2.2).toFixed(1)}" opacity="${(lt?.12:.18)+rnd()*.12}"/>`}
+  {
+    const dia=(x,y,w,h,g)=>`<path d="M${x} ${y-h}L${x+w} ${y}L${x} ${y+h}L${x-w} ${y}Z" fill="url(#${g})"/>`;
+    const star=(cx,cy,R,r,g)=>{let d='';for(let i=0;i<16;i++){const a=Math.PI/8*i-Math.PI/2,q=i%2?r:R;d+=(i?'L':'M')+(cx+q*Math.cos(a)).toFixed(1)+' '+(cy+q*Math.sin(a)).toFixed(1)}return`<path d="${d}Z" fill="url(#${g})" stroke="#2a1207" stroke-opacity=".45" stroke-width=".8"/>`};
+    let n='';
+    // frame: running chains of pearl lozenges with tiny dots between
+    const nearNum=x=>{for(let i=0;i<24;i++)if(Math.abs(x-PX(i))<17)return true;return false};
+    for(let x=58,i=0;x<=942;x+=18,i++){if(nearNum(x)||nearNum(x+9))continue;n+=dia(x,9.5,6,3.4,i%2?'pearl':'pearl2')+dia(x,710.5,6,3.4,i%2?'pearl2':'pearl');n+=`<circle cx="${x+9}" cy="9.5" r="1.1" fill="#fbf3e2"/><circle cx="${x+9}" cy="710.5" r="1.1" fill="#fbf3e2"/>`}
+    for(let y=58,i=0;y<=662;y+=18,i++){n+=dia(9.5,y,3.4,6,i%2?'pearl':'pearl2')+dia(990.5,y,3.4,6,i%2?'pearl2':'pearl')}
+    // corners: eight-point pearl stars on the gold corner pieces
+    for(const[cx,cy]of[[26,26],[974,26],[26,694],[974,694]])n+=star(cx,cy,9,4.2,'pearl');
+    // bar: twin pearl lines with a lozenge chain, skipping the brass hinges, and medallions
+    const skip=y=>(y>128&&y<208)||(y>512&&y<592)||(y>330&&y<390);
+    for(const x of[446,482])for(const[a,b]of[[24,128],[208,330],[390,512],[592,696]])n+=`<path d="M${x} ${a}V${b}" stroke="#efe5ee" stroke-width="2.2" opacity=".9"/><path d="M${x+1.2} ${a}V${b}" stroke="#cfe6e0" stroke-width=".8" opacity=".8"/>`;
+    for(let y=30,i=0;y<=690;y+=20,i++)if(!skip(y))n+=dia(464,y,6.5,8.5,i%2?'pearl':'pearl2');
+    n+=`<circle cx="464" cy="360" r="17" fill="#2a1207" opacity=".55"/>`+star(464,360,15,7,'pearl')+`<circle cx="464" cy="360" r="3.2" fill="#9c2a22"/>`;
+    // tray dividers
+    n+=star(954,360,9,4.2,'pearl2');
+    $('#inlay').innerHTML=n;
+  }
   for(let i=0;i<5;i++){const cx=60+rnd()*880,cy=rnd()*720;g+=`<ellipse cx="${cx}" cy="${cy}" rx="${30+rnd()*40}" ry="${5+rnd()*5}" stroke="#140700" stroke-width="1.2" opacity=".18"/>`}
   $('#grain').innerHTML=g;
 })();
@@ -825,6 +851,7 @@ async function humanMove(from,to,instant){
 function undo(){const u=S.undo.pop();if(!u||S.busy)return;S.P=u.P;S.T.rem=u.rem;S.T.made=u.made;S.sel=null;sClack();autoSel();render()}
 function endTurn(){
   if(S.phase!=='move')return;
+  if(S.P.lk)S.P.lk=[];
   const c=S.turn,prev=S.startKey;
   S.last=S.T?S.T.made.slice():[];S.lastShow={c,moves:S.last};
   const k=ci(c);
@@ -1216,7 +1243,19 @@ else{S.mode='ai';render();newMatch()}
 </script>
 <script>
 {
-  if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  // keep the installed app current: check for a new version on start and whenever the app comes back to the front,
+  // and reload once as soon as a new version has taken over (the game state is saved on the phone)
+  if('serviceWorker' in navigator&&location.protocol!=='file:'){
+    const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloaded)return;reloaded=true;try{sessionStorage.setItem('tavla-updated','1')}catch(e){}location.reload()});
+    addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      const check=()=>{reg.update().catch(()=>{})};
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+      setInterval(check,30*60*1000);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage('skipWaiting')})});
+    }).catch(()=>{}));
+  }
+  try{if(sessionStorage.getItem('tavla-updated')){sessionStorage.removeItem('tavla-updated');setTimeout(()=>{const n=document.getElementById('bnote');if(n){n.textContent='Uygulama yeni sürüme güncellendi.';n.hidden=false;setTimeout(()=>{n.hidden=true},3000)}},800)}}catch(e){}
   let ev=null;const b=document.getElementById('inst');
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
   b.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true};
