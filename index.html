@@ -264,7 +264,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
   header.top{position:fixed;top:0;right:0;z-index:30;width:calc(clamp(260px,19vw,320px) + max(1.2vw,12px));padding:10px max(1.2vw,12px) 6px 0;gap:8px}
   header.top h1{font-size:26px}.brand svg{width:26px;height:26px}.brand{gap:7px}
   .panel{margin-top:50px;top:62px;max-height:calc(100vh - 74px)}
-  #bd{width:min(100%,calc((100svh - 26px)*1.3889))}
+  #bd{width:min(100%,calc((100svh - 26px)*var(--ar,1.3889)))}
 }
 @media (min-width:1000px) and (max-width:1240px) and (min-height:560px){header.top h1{display:none}}
 </style>
@@ -1508,7 +1508,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=33;
+const APPV=34;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -2010,8 +2010,12 @@ gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();gInbox();let lastS=''
 
 /* ================= LAYOUT (portrait / landscape) ================= */
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
+// on a computer the board flattens a little (down to the sideways-phone shape) so it can fill the width beside the side column
+const deskMQ=matchMedia('(min-width: 1000px) and (min-height: 560px)');
+function deskK(){const col=document.querySelector('.boardwrap'),w=col?col.clientWidth:0,h=innerHeight-26;if(!w||h<=0)return 1;return Math.round(Math.max(.82,Math.min(1,h*1000/(w*720)))*100)/100}
 function setK(){
-  K=landMQ.matches?.82:1;
+  K=landMQ.matches?.82:deskMQ.matches?deskK():1;
+  document.documentElement.style.setProperty('--ar',(1000/(720*K)).toFixed(4));
   bd.setAttribute('viewBox',`0 0 1000 ${720*K}`);
   $('#stat').setAttribute('transform',K===1?'':`scale(1 ${K})`);
   let l='';for(let i=0;i<24;i++){const top=TOP(i);l+=`<text x="${PX(i)}" y="${top?11*K:716*K}" dy="${top?'.35em':'0'}">${i+1}</text>`}
@@ -2019,6 +2023,7 @@ function setK(){
 }
 setK();
 try{landMQ.addEventListener('change',()=>{if(drag)dragEnd(0,0,true);setK();if(!S.busy)render()})}catch(e){}
+{let rzT=0;const reK=()=>{clearTimeout(rzT);rzT=setTimeout(function again(){const k=landMQ.matches?.82:deskMQ.matches?deskK():1;if(k===K)return;if(S.busy||drag){rzT=setTimeout(again,400);return}setK();render()},150)};addEventListener('resize',reK);try{deskMQ.addEventListener('change',reK)}catch(e){}setTimeout(reK,50)}
 
 // "Çevrim içi oyna": open Ayarlar on the online section
 $('#playon').onclick=()=>{actx();openSets(true);const b=$('#mode button[data-v=online]');if(S.mode!=='online'&&b)b.click();setTimeout(()=>{const r=$('#rooms')||b;try{r&&r.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)};
