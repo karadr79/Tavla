@@ -2,12 +2,13 @@
 
 ## ▶ [Oyna: karadr79.github.io/Tavla](https://karadr79.github.io/Tavla/)
 
-Sedef kakmalı ceviz tahtada tam kurallı tavla. Hesap gerekmez, ücretsizdir.
+Sedef kakmalı ceviz tahtada tam kurallı tavla. Ücretsizdir; uygulamaya girişte ortak bir şifre sorulur (şifreyi uygulamayı paylaşan kişiden alın).
 
 - **Yapay zekâya karşı** (kolay, orta, zor). İnternetsiz de oynanır.
 - **Aynı cihazda** iki kişi.
 - **Çevrim içi:** Oda kurun, 5 harfli kodu arkadaşınıza gönderin; o da kodu girip katılsın. Oyun içinde sohbet edebilirsiniz.
 - Evde kırıp kaçmak yok: kendi evinizde rakip pulunu kıran pul o el içinde oradan oynanamaz.
+- Oyuncu adınız rakibinize görünür; galibiyet, mars ve rakip bazında istatistikleriniz telefonunuzda tutulur.
 - Pulları sürükleyerek ya da dokunarak oynayın. Mars, maç skoru, pes etme (yenilgi ya da mars kabulü), açık, koyu ve otomatik tema seçenekleri var.
 
 ## Telefona kurma
@@ -19,7 +20,7 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 
 ## Güncelleme notu (geliştirici için)
 
-`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v11`); kurulu uygulamalar yeni sürümü böyle alır.
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v12`); kurulu uygulamalar yeni sürümü böyle alır.
 
 ## Lisanslar
 

@@ -1,6 +1,6 @@
 // Tavla service worker: the game works offline (vs computer and pass-and-play);
 // online play needs a connection. Bump VERSION when publishing a new release.
-const VERSION = 'tavla-v10';
+const VERSION = 'tavla-v11';
 const FILES = ['./', './index.html', './mqtt.min.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
