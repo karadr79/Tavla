@@ -8,7 +8,7 @@ Sedef kakmalı ceviz tahtada tam kurallı tavla. Ücretsizdir; uygulamaya giriş
 - **Aynı cihazda** iki kişi.
 - **Çevrim içi:** Oda kurun (isterseniz bir ad verin), 5 harfli kodu arkadaşınıza gönderin; o da kodu girip katılsın. Oyun içinde sohbet edebilirsiniz.
 - Evde kırıp kaçmak yok: kendi evinizde rakip pulunu kıran pul o el içinde oradan oynanamaz.
-- Kimlerin çevrim içi olduğunu görebilir, onları oyuna davet edebilirsiniz.
+- Kimlerin çevrim içi olduğunu görebilir, onlara özel mesaj atıp tek dokunuşla oyuna davet edebilirsiniz (mesaj sesi Ayarlar'dan kapatılabilir).
 - Oyuncu adınız rakibinize görünür; galibiyet, mars ve rakip bazında istatistikleriniz telefonunuzda tutulur.
 - Hamle süresi: zar atmak için 5, oynamak için 12 saniye (Ayarlar'dan kapatılabilir).
 - Pulları sürükleyerek ya da dokunarak oynayın. Mars, maç skoru, pes etme (yenilgi ya da mars kabulü), açık, koyu ve otomatik tema seçenekleri var.
@@ -22,11 +22,11 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 
 ## Güncelleme notu (geliştirici için)
 
-`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v18`); kurulu uygulamalar yeni sürümü böyle alır.
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v19`); kurulu uygulamalar yeni sürümü böyle alır.
 
 ## Gizlilik
 
-Uygulama oyuncunun seçtiği adı, çevrim içi durumunu ve günlük giriş/oyun sayısını herkese açık aracı sunucular üzerinden paylaşır; e-posta, telefon numarası ya da konum toplamaz. Çevrim içi durum, uygulama kapanınca silinir.
+Uygulama oyuncunun seçtiği adı, çevrim içi durumunu ve günlük giriş/oyun sayısını herkese açık aracı sunucular üzerinden paylaşır; e-posta, telefon numarası ya da konum toplamaz. Çevrim içi durum, uygulama kapanınca silinir. Özel mesajlar şifrelenmeden aracı sunuculardan geçer; hassas bilgi paylaşmayın.
 
 ## Lisanslar
 
