@@ -2,7 +2,7 @@
 
 ## ▶ [Oyna: karadr79.github.io/Tavla](https://karadr79.github.io/Tavla/)
 
-Sedef kakmalı ceviz tahtada tam kurallı tavla. Ücretsizdir; uygulamaya girişte ortak bir şifre sorulur (şifreyi uygulamayı paylaşan kişiden alın).
+Sedef kakmalı ceviz tahtada tam kurallı tavla. Ücretsizdir; uygulamaya girişte kullanıcı adı ve ortak bir şifre sorulur (şifreyi uygulamayı paylaşan kişiden alın).
 
 - **Yapay zekâya karşı** (kolay, orta, zor). İnternetsiz de oynanır.
 - **Aynı cihazda** iki kişi.
@@ -22,7 +22,7 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 
 ## Güncelleme notu (geliştirici için)
 
-`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v15`); kurulu uygulamalar yeni sürümü böyle alır.
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v16`); kurulu uygulamalar yeni sürümü böyle alır.
 
 ## Gizlilik
 

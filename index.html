@@ -190,13 +190,13 @@ details ul{padding-left:18px;margin:6px 0}
 <body>
 <script>try{var c=localStorage.getItem('tavla-theme')||'auto',h=document.documentElement.getAttribute('data-theme');document.documentElement.setAttribute('data-mode',c==='auto'?(h==='light'||h==='dark'?h:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')):c)}catch(e){}</script>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gth">
-  <form id="gatef" class="gbox" autocomplete="off">
+  <form id="gatef" class="gbox" autocomplete="off" novalidate>
     <svg viewBox="0 0 40 40" aria-hidden="true" class="glogo"><rect x="3" y="3" width="34" height="34" rx="8" fill="#f6eedb"/><circle cx="12" cy="12" r="3.4" fill="#9c2a22"/><circle cx="28" cy="28" r="3.4" fill="#9c2a22"/><circle cx="20" cy="20" r="3.4" fill="#9c2a22"/></svg>
     <h2 id="gth">Tavla</h2>
-    <p class="gsub">Devam etmek için giriş şifresini yazın.</p>
+    <p class="gsub">Devam etmek için kullanıcı adınızı ve giriş şifresini yazın.</p>
     <p class="gsub" style="font-size:12.5px;margin-top:-4px">Uygulama, adınızı ve çevrim içi durumunuzu diğer oyunculara; günlük giriş ve oyun sayınızı yöneticiye gösterir.</p>
-    <label for="gname" id="gnamel">Oyuncu adınız</label>
-    <input id="gname" maxlength="20" placeholder="örn. Bilge" autocomplete="nickname" enterkeyhint="next">
+    <label for="gname" id="gnamel">Kullanıcı adı</label>
+    <input id="gname" maxlength="20" minlength="2" placeholder="örn. Bilge" autocomplete="nickname" enterkeyhint="next" required>
     <label for="gpass">Şifre</label>
     <input id="gpass" type="password" autocomplete="current-password" enterkeyhint="go" required>
     <button class="pri" id="gbtn">Gir</button>
@@ -398,17 +398,18 @@ let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}ca
   async function digest(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
     const salt=new Uint8Array(GATE.salt.match(/../g).map(h=>parseInt(h,16)));
     return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:GATE.iter},k,256))}
-  let ok=false;try{ok=sessionStorage.getItem('tavla-gate')===GATE.hash.slice(0,16)}catch(e){}
+  const validName=n=>{n=(n||'').trim();return n.length>=2&&n.length<=20&&/\p{L}/u.test(n)};
+  let ok=false;try{ok=sessionStorage.getItem('tavla-gate')===GATE.hash.slice(0,16)&&validName(myName)}catch(e){}
   const open=()=>{g.hidden=true;document.querySelector('main').inert=false;unlockGate()};
   if(ok)open();
   else{
     document.querySelector('main').inert=true;
-    nm.value=myName;const needName=!myName;nm.hidden=!needName;$('#gnamel').hidden=!needName;
-    setTimeout(()=>{try{(needName?nm:pw).focus()}catch(e){}},50);
+    nm.value=myName;const needName=true;
+    setTimeout(()=>{try{(validName(myName)?pw:nm).focus()}catch(e){}},50);
     let fails=0,lockUntil=0;
     f.addEventListener('submit',async e=>{e.preventDefault();
       if(Date.now()<lockUntil){er.textContent='Çok fazla hatalı deneme. '+Math.ceil((lockUntil-Date.now())/1000)+' sn sonra tekrar deneyin.';return}
-      const n=nm.value.trim();if(needName&&n.length<2){er.textContent='Lütfen en az 2 harflik bir ad yazın.';nm.focus();return}
+      const n=nm.value.trim();if(!validName(n)){er.textContent='Kullanıcı adı zorunlu: en az 2 karakter ve en az bir harf olmalı.';nm.focus();return}
       if(!pw.value){er.textContent='Şifreyi yazın.';pw.focus();return}
       if(!(window.crypto&&crypto.subtle)){er.textContent='Bu tarayıcı şifre denetimini desteklemiyor; uygulamayı https adresinden açın.';return}
       $('#gbtn').disabled=true;er.textContent='Denetleniyor…';
@@ -607,7 +608,7 @@ function renderStats(){
 }
 $('#statr').onclick=()=>confirmBtn($('#statr'),'Emin misiniz? Tekrar dokunun',()=>{stats=ST0();saveStats();renderStats()});
 $('#nick').value=myName;
-$('#nicks').onclick=()=>{const n=$('#nick').value.trim().slice(0,20);if(n.length<2){note('Ad en az 2 harf olmalı.',2000);return}myName=n;try{localStorage.setItem('tavla-name',n)}catch(e){}note('Adınız kaydedildi: '+n,1800);render()};
+$('#nicks').onclick=()=>{const n=$('#nick').value.trim().slice(0,20);if(n.length<2||!/\p{L}/u.test(n)){$('#nick').value=myName;note('Kullanıcı adı boş bırakılamaz: en az 2 karakter ve bir harf.',2400);return}myName=n;try{localStorage.setItem('tavla-name',n)}catch(e){}note('Adınız kaydedildi: '+n,1800);render()};
 $('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nicks').click()});
 renderStats();
 /* ================= MOVE TIMER ================= */
@@ -1274,7 +1275,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=14;
+const APPV=15;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
