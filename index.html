@@ -211,7 +211,18 @@ body.shk{animation:shk .55s ease}
   .code{font-size:26px}
   #over h3{font-size:clamp(24px,9vh,44px)}
 }
-}
+
+/* the online-play call to action under the Ayarlar button */
+.oncard{border:2px solid #e2b45c;background-image:linear-gradient(180deg,rgba(226,180,92,.18),rgba(226,180,92,0) 70%)}
+.ctab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:10px 14px;border-radius:12px;background:#e2b45c;color:#2a1a05;border:0;text-align:left;font-size:17px;font-weight:700;box-shadow:0 6px 16px rgba(160,105,15,.35);cursor:pointer}
+.ctab:hover{filter:brightness(1.05)}.ctab:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ctab small{display:block;font-size:12.5px;font-weight:500;opacity:.8;margin-top:1px}.ctab .ar{font-size:28px;line-height:1}
+.oncard .onlhd{margin-top:12px}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fbf71;vertical-align:middle;animation:lv 2s infinite}
+.onlhd .live{margin-right:7px}
+@keyframes lv{0%{box-shadow:0 0 0 0 rgba(47,191,113,.6)}70%{box-shadow:0 0 0 9px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+@media(prefers-reduced-motion:reduce){.live{animation:none}}
+@media (orientation:landscape) and (max-height:600px){.ctab{min-height:42px;font-size:14px;padding:6px 10px}.ctab small{display:none}.oncard{border-width:1.5px}}
 </style>
 
 </head>
@@ -319,14 +330,15 @@ body.shk{animation:shk .55s ease}
       <p id="sub"></p>
       <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
     </div>
+    <div class="card oncard" id="onlc">
+      <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
+      <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><button id="dmopen">Mesajlar</button></div>
+      <div id="onll"><p class="note">Bağlanıyor…</p></div>
+    </div>
     <div class="card">
       <div class="pl" id="plw"><span class="disc w"></span><span><span class="nm" id="nmw">Beyaz</span><br><span class="pip" id="pipw"></span></span><span id="dw"></span><span class="sc" id="scw">0</span></div>
       <div class="pl" id="plb"><span class="disc b"></span><span><span class="nm" id="nmb">Siyah</span><br><span class="pip" id="pipb"></span></span><span id="db"></span><span class="sc" id="scb">0</span></div>
       <p class="note" id="target"></p>
-    </div>
-    <div class="card" id="onlc">
-      <div class="onlhd"><h2 id="onlh">Çevrim içi oyuncular</h2><button id="dmopen">Mesajlar</button></div>
-      <div id="onll"><p class="note">Bağlanıyor…</p></div>
     </div>
     <div id="sets" aria-label="Ayarlar">
      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="seth">
@@ -436,7 +448,7 @@ const bd=$('#bd');
 // A shared password keeps casual visitors out. The site is public, so this is a light lock, not real security.
 // Only a slow PBKDF2 digest of the password is in the code. It is asked on every launch (kept only for this session).
 const GATE={salt:'64cffc3e8175b3974df737cf9e25eaf3',hash:'d64669cc45fad38eb40f5da342fb0685fb1935a2be274c436ff59f885bb86328',iter:200000};
-let unlockGate;const gateReady=new Promise(r=>unlockGate=r);
+let gatePassed=false,unlockGate;const gateReady=new Promise(r=>unlockGate=r);
 let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}catch(e){}
 {
   const g=$('#gate'),f=$('#gatef'),pw=$('#gpass'),nm=$('#gname'),er=$('#gerr');
@@ -446,7 +458,7 @@ let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}ca
     return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:GATE.iter},k,256))}
   const validName=n=>{n=(n||'').trim();return n.length>=2&&n.length<=20&&/\p{L}/u.test(n)};
   let ok=false;try{ok=sessionStorage.getItem('tavla-gate')===GATE.hash.slice(0,16)&&validName(myName)&&(!isReserved(myName)||localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16))}catch(e){}
-  const open=()=>{g.hidden=true;document.querySelector('main').inert=false;unlockGate()};
+  const open=()=>{gatePassed=true;g.hidden=true;document.querySelector('main').inert=false;unlockGate()};
   if(ok)open();
   else{
     document.querySelector('main').inert=true;
@@ -680,7 +692,7 @@ const tmr={key:'',deadline:0,left:null,hiddenAt:0,lastTick:0};
 const ROLL_S=5; // seconds to roll; S.tl (MOVE_S = 12) is the time to move
 const tmrTotal=()=>S.phase==='roll'?ROLL_S:S.tl;
 function tmrActive(){
-  if(!S.tl||S.busy||who(S.turn)!=='me')return false;
+  if(!gatePassed||!S.tl||S.busy||who(S.turn)!=='me')return false;
   if(S.phase==='roll')return true;
   if(S.phase==='move'&&S.T&&S.T.need>0)return true;
   return false;
@@ -755,6 +767,7 @@ function note(text,ms){const n=$('#bnote');n.textContent=text;n.hidden=false;cle
 // safety net: if a turn ever gets stuck (busy for too long, or the computer's turn idles), recover and carry on
 let busySince=0,idleSince=0;
 setInterval(()=>{
+  if(!gatePassed)return;
   const now=performance.now();
   if(S.busy){if(!busySince)busySince=now;else if(now-busySince>12000&&!drag){S.busy=false;busySince=0;render();if(S.phase==='move')afterRoll()}}else busySince=0;
   const aiIdle=S.mode==='ai'&&!S.busy&&!S.think&&who(S.turn)==='ai'&&(S.phase==='roll'||S.phase==='move');
@@ -879,7 +892,7 @@ function unlock(){
   for(const k in POOL)for(const a of POOL[k].els){a.muted=true;const pr=a.play();if(pr&&pr.then)pr.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}
 }
 function play(k){
-  if(!S.sound)return;
+  if(!S.sound||!gatePassed)return;
   if(!POOL[k]){const vs=Object.keys(POOL).filter(x=>x.startsWith(k));if(vs.length)k=vs[Math.floor(Math.random()*vs.length)]}
   if(useHtml&&POOL[k]){const P=POOL[k],a=P.els[P.i++%P.els.length];try{a.muted=false;a.volume=1;a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{useHtml=false;playWA(k)});return}catch(e){useHtml=false}}
   playWA(k);
@@ -1401,7 +1414,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=23;
+const APPV=24;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1706,7 +1719,7 @@ function renderOnline(){
   const now=Date.now(),live=Object.entries(presence).filter(([id,p])=>now-p.ts<150000||isMe(id));
   if(myName&&!live.some(([id])=>isMe(id)))live.push([myId,{n:myName,s:myStatus(),ts:now}]);
   live.sort((a,b)=>(isMe(b[0])-isMe(a[0]))||a[1].n.localeCompare(b[1].n,'tr'));
-  $('#onlh').textContent='Çevrim içi oyuncular ('+live.length+')';
+  $('#onlh').textContent='Çevrim içi oyuncular ('+live.length+')';$('#playons').textContent=S.mode==='online'&&S.code?'Odayı yönet, arkadaşını davet et':live.length>1?(live.length-1)+' kişi daha çevrim içi · oda kur ya da katıl':'Arkadaşınla oda kur ya da odasına katıl';
   if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent='Sunuculara bağlanılıyor…';box.append(p)}
   for(const[id,p]of live){const r=document.createElement('div');r.className='onl';
     const av=document.createElement('span');av.className='av';av.textContent=(p.n||'?').trim().slice(0,1).toLocaleUpperCase('tr');
@@ -1877,6 +1890,11 @@ function setK(){
 }
 setK();
 try{landMQ.addEventListener('change',()=>{if(drag)dragEnd(0,0,true);setK();if(!S.busy)render()})}catch(e){}
+
+// "Çevrim içi oyna": open Ayarlar on the online section
+$('#playon').onclick=()=>{actx();openSets(true);const b=$('#mode button[data-v=online]');if(S.mode!=='online'&&b)b.click();setTimeout(()=>{const r=$('#rooms')||b;try{r&&r.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)};
+function ctaRender(){const on=S.mode==='online'&&S.code;$('#playonb').textContent=on?'Oda '+S.code:'Çevrim içi oyna';if(on)$('#playons').textContent='Odayı yönet, arkadaşını davet et'}
+setInterval(ctaRender,1000);ctaRender();
 /* ================= BOOT ================= */
 const booted=load();S.startKey=pkey(S.P);if(!booted)S.mode='ai';render();
 gateReady.then(()=>{if(booted){if(S.phase==='roll'&&who(S.turn)==='ai')setTimeout(aiRoll,700)}else newMatch()});
