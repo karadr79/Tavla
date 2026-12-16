@@ -198,7 +198,7 @@ body.shk{animation:shk .55s ease}
     padding-block:max(4px,env(safe-area-inset-top,0px)) max(4px,env(safe-area-inset-bottom,0px));
     padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
   .boardwrap{margin:0;justify-content:flex-start}
-  #bd{width:min(calc((100svh - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.6938),calc(100vw - 168px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+  #bd{width:min(calc((100svh - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.6938),calc(100vw - 154px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
   .panel{position:static;max-height:calc(100svh - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;gap:6px;overscroll-behavior:contain}
   .card{padding:8px;border-radius:10px}
   #msg{font-size:15px;line-height:1.2}#sub{font-size:12px;line-height:1.3}
@@ -239,7 +239,7 @@ body.shk{animation:shk .55s ease}
 .rlist button[aria-pressed=true]{background:#e2b45c;color:#2a1a05;border-color:#c99a3c}
 .rlist small{font-weight:400;opacity:.7;margin-left:4px}
 .rnow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
-.rnow button{min-height:40px;padding:0 12px;font-size:14px}#rbody{margin-top:12px}#rgen{margin-bottom:10px}#rgen button{min-height:36px;font-size:13px}
+.rnow button{min-height:40px;padding:0 12px;font-size:14px}.rnow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:1240px){.rnow button{padding:0 9px}}#rbody{margin-top:12px}#rgen{margin-bottom:10px}#rgen button{min-height:36px;font-size:13px}
 .rnow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rnow small{color:var(--mut);font-size:12.5px}
 .rvol{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:13px;color:var(--mut)}
 .rvol input{width:100%;accent-color:#d4a54b;min-height:32px}
@@ -257,6 +257,16 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .sheet::-webkit-scrollbar-track,.panel::-webkit-scrollbar-track{background:transparent}
 .sheet::-webkit-scrollbar-thumb,.panel::-webkit-scrollbar-thumb{background:rgba(168,124,40,.5);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 @media (min-width:1000px){.sheet{scrollbar-gutter:stable;padding-right:10px;padding-left:16px}.panel{scrollbar-gutter:stable;padding-right:6px}}
+
+/* computers: the title bar moves over the side column, so the board can use the full height and more width */
+@media (min-width:1000px) and (min-height:560px){
+  .wrap{grid-template-columns:minmax(0,1fr) clamp(260px,19vw,320px);gap:14px;padding-top:12px;padding-bottom:12px;max-width:none;padding-left:max(1.2vw,12px);padding-right:max(1.2vw,12px)}
+  header.top{position:fixed;top:0;right:0;z-index:30;width:calc(clamp(260px,19vw,320px) + max(1.2vw,12px));padding:10px max(1.2vw,12px) 6px 0;gap:8px}
+  header.top h1{font-size:26px}.brand svg{width:26px;height:26px}.brand{gap:7px}
+  .panel{margin-top:50px;top:62px;max-height:calc(100vh - 74px)}
+  #bd{width:min(100%,calc((100svh - 26px)*1.3889))}
+}
+@media (min-width:1000px) and (max-width:1240px) and (min-height:560px){header.top h1{display:none}}
 </style>
 
 </head>
@@ -1498,7 +1508,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=32;
+const APPV=33;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
