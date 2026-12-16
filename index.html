@@ -1422,7 +1422,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=25;
+const APPV=26;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1735,6 +1735,8 @@ function renderOnline(){
     const st=document.createElement('small');st.textContent=isMe(id)?myStatus():p.s;
     const mb=document.createElement('button');mb.type='button';
     const gb=document.createElement('button');gb.type='button';gb.className='pri';gb.textContent='Oyna';gb.title=shownName(p.n)+' ile oyna';
+    const withMe=!isMe(id)&&S.mode==='online'&&S.code&&S.my&&S.players&&(S.players.w===id||S.players.b===id);
+    if(withMe){gb.hidden=true;st.textContent='Sizinle oynuyor'}
     if(isMe(id)){mb.hidden=true;gb.hidden=true}else{gb.onclick=()=>{unlock();offerGame(id,p.n)};const u=dms[id]&&dms[id].unread;mb.textContent='Mesaj';if(u){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(u);mb.append(bd)}mb.onclick=()=>{unlock();openDM(id,p.n)}}
     const bx=document.createElement('span');bx.className='onb';bx.append(gb,mb);r.append(av,nm,st,bx);box.append(r)}
 }
