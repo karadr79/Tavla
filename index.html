@@ -386,6 +386,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
     <div class="card oncard" id="onlc">
       <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
       <div class="onlhd"><h2><span class="live" aria-hidden="true"></span><span id="onlh">Çevrim içi oyuncular</span></h2><span class="bts"><button id="gopen" type="button" title="Çevrim içi herkesle sohbet">Genel sohbet</button><button id="dmopen">Mesajlar</button></span></div>
+      <form id="admkf" class="row" hidden style="margin:4px 0 8px"><input id="admkp" type="password" placeholder="Yönetici şifresi" aria-label="Yönetici şifresi" autocomplete="current-password" style="flex:1 1 120px;min-width:0;font-size:16px"><button type="submit">Oda kodlarını göster</button></form>
       <div id="onll"><p class="note">Bağlanıyor…</p></div>
     </div>
     <div class="card" id="radc">
@@ -436,6 +437,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
         <div id="rtitle" class="rtitle"></div>
         <h2>Oda kodu</h2>
         <div class="code" id="cd"></div>
+        <p class="note" id="cdn" hidden>Oda kodu yalnızca odayı kuran kişide ve yöneticide görünür.</p>
         <div class="row" id="rren" style="margin-bottom:8px"><input id="rname2" class="rn" maxlength="24" placeholder="Oda adı" aria-label="Oda adını değiştir" autocomplete="off"><button id="rnames">Adı kaydet</button></div>
         <p class="note" id="peer"><span class="dot"></span>Bağlanıyor…</p>
         <details id="diag"><summary>Bağlantı durumu</summary><div id="diagl"></div></details>
@@ -487,9 +489,10 @@ html.noscroll,html.noscroll body{overflow:hidden}
 </main>
 <div id="dmsh" hidden>
   <div class="csheet" role="dialog" aria-modal="true" aria-labelledby="dmh">
-    <div class="chh"><button id="dmback" hidden aria-label="Mesajlara dön">‹</button><b id="dmh">Mesajlar</b><button id="dmnd" class="nd" type="button" hidden title="Telefonunu titretir">Dürt</button><button id="dmx">Kapat</button></div>
+    <div class="chh"><button id="dmback" hidden aria-label="Mesajlara dön">‹</button><b id="dmh">Mesajlar</b><button id="dmnd" class="nd" type="button" hidden title="Telefonunu titretir">Dürt</button><button id="gclr" class="nd" type="button" hidden title="Genel sohbetteki tüm mesajları herkes için siler">Sohbeti temizle</button><button id="dmx">Kapat</button></div>
     <div id="dmlist" aria-live="polite"></div>
     <div id="dmquick"></div>
+    <form id="gclrf" class="edbar" hidden><span>Yönetici şifresi</span><input id="gclrp" type="password" autocomplete="current-password" aria-label="Yönetici şifresi" style="flex:1 1 120px;min-width:0;font-size:16px"><button type="submit" class="pri">Temizle</button><button type="button" id="gclrx">Vazgeç</button></form>
     <div id="dmed" class="edbar" hidden><span>Mesajınızı düzenliyorsunuz</span><button type="button" id="dmedx">Vazgeç</button></div>
     <form id="dmf"><input id="dmi" maxlength="300" placeholder="Mesaj yazın" autocomplete="off" enterkeyhint="send" aria-label="Mesaj"><button class="pri">Gönder</button></form>
   </div>
@@ -543,7 +546,7 @@ let myName='';try{myName=(localStorage.getItem('tavla-name')||'').slice(0,20)}ca
         const a=$('#gadm').value;if(!a){showAdm();er.textContent='Bu kullanıcı adı korumalı; yönetici şifresini de yazın.';$('#gadm').focus();return}
         $('#gbtn').disabled=true;er.textContent='Denetleniyor…';let ad='';try{ad=await adminDigest(a)}catch(x){}$('#gbtn').disabled=false;$('#gadm').value='';
         if(ad!==ADM.hash){fails++;er.textContent='Bu kullanıcı adı başkasına ait; yönetici şifresi yanlış.';if(fails>=5){lockUntil=Date.now()+30000;fails=0}return}
-        try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(x){}isAdmin=true;ownerDevice=true;
+        try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(x){}isAdmin=true;ownerDevice=true;admUnlockKey(a);
       }
       $('#gbtn').disabled=true;er.textContent='Denetleniyor…';
       let d='';try{d=await digest(pw.value)}catch(x){}
@@ -1149,7 +1152,7 @@ function panel(){
   $('#aiopt').hidden=S.mode!=='ai';$('#tgopt').hidden=S.mode==='online'&&!!S.code;
   renderChat();
   $('#onl').hidden=S.mode!=='online';{const d=$('#del');if(!d.dataset.armed)d.textContent=S.role==='w'?'Odayı sil':'Listemden kaldır'}
-  $('#rtitle').textContent=S.code?(S.rname||''):'';$('#rren').hidden=!(S.code&&S.role==='w');if(document.activeElement!==$('#rname2'))$('#rname2').value=S.rname||'';$('#onl0').hidden=!!S.code;$('#onl1').hidden=!S.code;$('#cd').textContent=S.code;
+  $('#rtitle').textContent=S.code?(S.rname||''):'';$('#rren').hidden=!(S.code&&S.role==='w');if(document.activeElement!==$('#rname2'))$('#rname2').value=S.rname||'';$('#onl0').hidden=!!S.code;$('#onl1').hidden=!S.code;{const sc=S.role==='w'||isAdmin;$('#cd').textContent=sc?S.code:'•••••';$('#cdn').hidden=sc}
   // overlay
   const ov=$('#over');
   if(S.phase==='over'){ov.hidden=!!S.ovHide;const matchWon=S.score[ci(S.winner)]>=S.target;
@@ -1516,7 +1519,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=37;
+const APPV=38;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1544,7 +1547,7 @@ function renderRooms(){
   const h=document.createElement('h2');h.textContent='Odalarım';box.append(h);
   for(const r of myRooms){
     const row=document.createElement('div');row.className='rm';
-    const info=document.createElement('div');const b=document.createElement('b');if(r.name){b.style.letterSpacing='0';b.style.fontSize='20px';b.textContent=r.name;const k=document.createElement('small');k.textContent=r.code;b.append(k)}else b.textContent=r.code;
+    const info=document.createElement('div');const b=document.createElement('b');if(r.role!=='w'&&!isAdmin){b.style.letterSpacing='0';b.style.fontSize='20px';b.textContent=r.name||'Katıldığınız oda'}else if(r.name){b.style.letterSpacing='0';b.style.fontSize='20px';b.textContent=r.name;const k=document.createElement('small');k.textContent=r.code;b.append(k)}else b.textContent=r.code;
     const sm=document.createElement('small');sm.textContent=(r.role==='w'?'Kurduğunuz oda · Beyaz':'Katıldığınız oda · Siyah')+(r.t?' · '+new Date(r.t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'');
     info.append(b,sm);
     const go=document.createElement('button');go.className='pri';go.textContent='Gir';go.onclick=()=>{unlock();enterRoom(r.code,r.role)};
@@ -1782,7 +1785,7 @@ function myStatus(){
   return 'Boşta';
 }
 function lpub(t,obj){const msg=obj===null?'':JSON.stringify(obj);for(const c of lobby){try{c.publish(NS+t,msg,{qos:1,retain:true})}catch(e){}}}
-function heartbeat(){if(!myName)return;lpub('presence/'+myId,{n:myName,s:myStatus(),ts:Date.now(),v:APPV});dayTouch({})}
+function heartbeat(){if(!myName)return;rcUpdate();const o={n:myName,s:myStatus(),ts:Date.now(),v:APPV};if(rcCache.ct&&rcCache.code===(S.mode==='online'&&S.code?S.code:''))o.rc=rcCache.ct;lpub('presence/'+myId,o);dayTouch({})}
 function dayRec(){const k=dayKey();let r=lsGet('tavla-day-'+k,null);if(!r||typeof r!=='object')r={n:myName,first:Date.now(),last:Date.now(),g:0,ai:0,lc:0,on:0};return[k,r]}
 function dayTouch(inc){
   if(!myName)return;const[k,r]=dayRec();r.n=myName;r.last=Date.now();r.v=APPV;
@@ -1806,7 +1809,7 @@ function lobbyConnect(){
       if(parts[0]==='dm'&&parts.length===2&&parts[1]===myId){if(m)dmIn(m);return}
       if(parts[0]==='lobbychat'&&parts.length===1){if(m)gIn(m);return}
       if(parts[0]==='presence'&&parts.length===2){const id=parts[1].slice(0,48);
-        if(!m){delete presence[id];seenOnline.delete(id)}else if(typeof m.n==='string'){presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4)};if(Date.now()-presence[id].ts<150000)onlineNotice(id,presence[id])}
+        if(!m){delete presence[id];seenOnline.delete(id)}else if(typeof m.n==='string'){presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts:Math.min(+m.ts||0,Date.now()+6e4),rc:typeof m.rc==='string'&&m.rc.length<800?m.rc:''};if(Date.now()-presence[id].ts<150000)onlineNotice(id,presence[id])}
         renderOnline()}
       else if(parts[0]==='day'&&parts.length===3&&m&&typeof m==='object'){const d=parts[1],id=parts[2].slice(0,48);
         const cur=(dayRecs[d]=dayRecs[d]||{})[id];
@@ -1833,6 +1836,8 @@ function renderOnline(){
     const gb=document.createElement('button');gb.type='button';gb.className='pri';gb.textContent='Oyna';gb.title=shownName(p.n)+' ile oyna';
     const withMe=!isMe(id)&&S.mode==='online'&&S.code&&S.my&&S.players&&(S.players.w===id||S.players.b===id);
     if(withMe){gb.hidden=true;st.textContent='Sizinle oynuyor'}
+    if(isAdmin&&!isMe(id)&&p.rc&&!admRsa())$('#admkf').hidden=false;
+    if(isAdmin&&!isMe(id)&&p.rc){const rc=rcCode(p.rc);if(rc)st.textContent+=' · Oda '+rc}
     if(isMe(id)){mb.hidden=true;gb.hidden=true}else{gb.onclick=()=>{unlock();offerGame(id,p.n)};const u=dms[id]&&dms[id].unread;mb.textContent='Mesaj';if(u){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(u);mb.append(bd)}mb.onclick=()=>{unlock();openDM(id,p.n)}}
     const bx=document.createElement('span');bx.className='onb';bx.append(gb,mb);r.append(av,nm,st,bx);box.append(r)}
 }
@@ -1859,11 +1864,11 @@ async function adminDigest(p){const k=await crypto.subtle.importKey('raw',new Te
   return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ADM.iter},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('#admb').onclick=async()=>{const v=$('#admp').value;if(!v)return;$('#admb').disabled=true;let d='';try{d=await adminDigest(v)}catch(e){}$('#admb').disabled=false;$('#admp').value='';
   if(d!==ADM.hash){note('Yönetici şifresi yanlış.',2000);return}
-  isAdmin=true;ownerDevice=true;try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(e){}
+  isAdmin=true;ownerDevice=true;try{localStorage.setItem('tavla-admin',ADM.hash.slice(0,16))}catch(e){}admUnlockKey(v);
   for(const c of lobby){if(c.connected)c.subscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'),{qos:0})}
   renderAdmin();note('Yönetici paneli açıldı.',1800)};
 $('#admp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#admb').click()});
-$('#admx').onclick=()=>{isAdmin=false;try{localStorage.removeItem('tavla-admin')}catch(e){}for(const c of lobby){try{c.unsubscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'))}catch(e){}}dayRecs={};renderAdmin()};
+$('#admx').onclick=()=>{isAdmin=false;try{localStorage.removeItem('tavla-admin');localStorage.removeItem('tavla-admkey');localStorage.removeItem('tavla-admrsa')}catch(e){}rcPlain={};rcKey=null;for(const c of lobby){try{c.unsubscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'))}catch(e){}}dayRecs={};renderAdmin()};
 addEventListener('pagehide',()=>{lpub('presence/'+myId,null)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of lobby){if(!c.connected){try{c.reconnect()}catch(e){}}}heartbeat()}});
 // entry notice: a push to the owner's ntfy topic when someone opens the app (never from the owner's own phone,
@@ -1941,8 +1946,9 @@ const GALL='ALL',LOBBY_NTFY='tavla-krd7-genel-5d1c3a';let gTimes=[],gES=null;
 function groupPost(m){const msg=JSON.stringify(m);for(const cl of lobby){try{cl.publish(NS+'lobbychat',msg,{qos:1,retain:false})}catch(e){}}
   const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';fetch(base+LOBBY_NTFY,{method:'POST',body:msg}).catch(()=>{})}
 function gIn(m){
+  if(m&&m.op==='clear'&&m.to===GALL){gClearIn(m);return}
   if(!m||typeof m!=='object'||typeof m.id!=='string'||typeof m.from!=='string'||m.to!==GALL||isMe(m.from))return;
-  if(!fresh(m))return;
+  if(!fresh(m)||(+m.ts||0)<=gClearTs)return;
   const del=!!m.del,text=del||typeof m.text!=='string'?'':m.text.trim().slice(0,300);if(!text&&!del)return;
   const from=m.from.slice(0,48),fn=String((presence[from]&&presence[from].n)||m.fn||'?').slice(0,20);
   const c=dmConv(GALL,'Genel sohbet'),ed=del?0:Math.min(+m.ed||0,Date.now()+6e4);
@@ -1963,6 +1969,51 @@ function gInbox(){
   es.onerror=()=>{if(es.readyState===2){gES=null;setTimeout(gInbox,8000)}};
 }
 $('#gopen').onclick=()=>{unlock();openDM(GALL,'Genel sohbet')};
+/* Only the admin can wipe the Genel sohbet. The wipe is signed with the admin's private key (kept encrypted under the
+   admin password below, unlocked on the admin's own device) and every phone checks the signature, so nobody can fake it. */
+const ADMRSA={"pub":{"kty":"RSA","n":"5KDZbKhzck0_zT855kXBxKEY5mvH9nwkml4JREldfsjCn0G0-RauAfbnh4dQRjYuH1keJX3r6I5QNGQqrlHfcySPLgttDtnsHyDeQrxbwQPYpseiuCEYgvMCycyX-wpOzFLXZsUzslGLB2BcBxF0DNvMbl89DH8FOmwYXz0u_fH5bo9NqZbCLRRJz6mYrD5qDEsySh4lLMeGbJGMGQhiTJIa-LN4e_Vb3WzXl4Hvbzu4jOGIJpLB6_U73YaPF_DRXMJhlutGU3uSFa396VooOT0D-Y2rI1D4EQ2J03aGJDbDPuaWN1chLmklEkyQ6kCjaXwthrkGGMtyUFWr-k74Bw","e":"AQAB"},"salt":"rtZ3Fh8+U2HC6dMnGehpOw==","iv":"Yc5gvs5pFiMYT+sn","ct":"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"};
+const ADMSIG={"pub":{"kty":"EC","crv":"P-256","x":"RqJ44ybIheR9DPoGxS_3UruaVXYbLCXtSh6eoUGtHHU","y":"ftmmS21ltX-cMVpC0p0Ed_N1Bb8s6CFDqPx5Ham_5o8"},"salt":"B1DcCNTEHnA/A2XYWI0dNw==","iv":"3SIqKFZCa6Pr+Lgf","ct":"Ff1Hl/yzi0HWyKD/X0e2W250KqzDFDVYHhYnXbSrBo+8QjrTj8+BpEEi/fB72+z4BLC3dLlzJhaBKO0p8G8ZTNx/RqorTvdEHpItx10ZfxqfoQdK3UAs6cGRKPGPoQcv9HPzsLXLDANTWSckFYkuk8KS6Yx0v6sisFZ1LnJXLS17B63a0zOLC3lP0WUIbYkMuZrhsgkCb6yNjJopBphpVYLUi3lHkdBD4R9qp9VvOzM3Kk0l+RwpKmpUAlGKTaJync1QC4ZnuOOcp3Fw6iVKLs5gRi0WEDMHbIXPCXN1"};
+let gClearTs=0;try{gClearTs=+localStorage.getItem('tavla-gclear')||0}catch(e){}
+const b64u=a=>Uint8Array.from(atob(a),c=>c.charCodeAt(0)),u2b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function admUnlockKey(pw){
+  try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    const aes=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u(ADMSIG.salt),iterations:200000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const j=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(ADMSIG.iv)},aes,b64u(ADMSIG.ct)));
+    JSON.parse(j);localStorage.setItem('tavla-admkey',j);
+    const aes2=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u(ADMRSA.salt),iterations:200000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const j2=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(ADMRSA.iv)},aes2,b64u(ADMRSA.ct)));JSON.parse(j2);localStorage.setItem('tavla-admrsa',j2);
+    rcPlain={};setTimeout(renderOnline,0);return true}catch(e){return false}}
+// room codes travel in the online list sealed with the admin's public key: only the admin's device can open them
+var rcCache={code:'',ct:''},rcPlain={},rcKey=null;
+function rcUpdate(){const code=S.mode==='online'&&S.code?S.code:'';if(code===rcCache.code)return;rcCache={code,ct:''};if(!code)return;
+  crypto.subtle.importKey('jwk',ADMRSA.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']).then(k=>crypto.subtle.encrypt({name:'RSA-OAEP'},k,new TextEncoder().encode(code))).then(c=>{if(rcCache.code===code){rcCache.ct=u2b64(c);heartbeat()}}).catch(()=>{})}
+function admRsa(){try{const j=localStorage.getItem('tavla-admrsa');return j?JSON.parse(j):null}catch(e){return null}}
+function rcCode(ct){
+  if(ct in rcPlain)return rcPlain[ct];const j=admRsa();if(!j)return '';rcPlain[ct]='';
+  (rcKey||(rcKey=crypto.subtle.importKey('jwk',j,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']))).then(k=>crypto.subtle.decrypt({name:'RSA-OAEP'},k,b64u(ct))).then(b=>{const c=new TextDecoder().decode(b);if(/^[A-HJ-NP-Z2-9]{5}$/.test(c)){rcPlain[ct]=c;renderOnline()}}).catch(()=>{rcKey=null});
+  return ''}
+$('#admkf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#admkp').value;if(!v)return;$('#admkp').value='';const ok=await admUnlockKey(v);if(!ok){note('Yönetici şifresi yanlış.',2000);return}$('#admkf').hidden=true;note('Oda kodları görünür oldu.',1800)});
+function admKey(){try{const j=localStorage.getItem('tavla-admkey');return j?JSON.parse(j):null}catch(e){return null}}
+async function gClearIn(m){
+  const ts=+m.ts||0;if(!ts||ts<=gClearTs||ts>Date.now()+6e4||typeof m.sig!=='string')return;
+  try{const vk=await crypto.subtle.importKey('jwk',ADMSIG.pub,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},vk,b64u(m.sig),new TextEncoder().encode('tavla-clear|'+ts)))return}catch(e){return}
+  if(ts<=gClearTs)return;gApplyClear(ts,Date.now()-ts<5*60000&&!isMe(String(m.from||'')));
+}
+function gApplyClear(ts,tell){gClearTs=ts;try{localStorage.setItem('tavla-gclear',String(ts))}catch(e){}
+  const c=dms[GALL];if(c){c.msgs=c.msgs.filter(x=>x.ts>ts);c.unread=0;if(dmEdit)dmEditSet(null,true);dmSave()}
+  renderDM();renderOnline();if(tell)note('Genel sohbet yönetici tarafından temizlendi.',2600)}
+async function gClearSend(){
+  const j=admKey();if(!j){$('#gclrf').hidden=false;setTimeout(()=>{try{$('#gclrp').focus()}catch(e){}},30);return}
+  try{const pk=await crypto.subtle.importKey('jwk',j,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);const ts=Math.max(Date.now(),gClearTs+1);
+    const sig=u2b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pk,new TextEncoder().encode('tavla-clear|'+ts)));
+    gApplyClear(ts,false);groupPost({op:'clear',to:GALL,id:'clr-'+ts,from:myId,ts,sig});note('Genel sohbet herkes için temizlendi.',2200)}
+  catch(e){try{localStorage.removeItem('tavla-admkey')}catch(x){}note('Temizlenemedi; yönetici şifresini yeniden girin.',2400)}
+}
+$('#gclr').onclick=()=>confirmBtn($('#gclr'),'Emin misiniz?',gClearSend);
+$('#gclrx').onclick=()=>{$('#gclrf').hidden=true;$('#gclrp').value=''};
+$('#gclrf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gclrp').value;if(!v)return;$('#gclrp').value='';
+  const ok=await admUnlockKey(v);if(!ok){note('Yönetici şifresi yanlış.',2000);return}$('#gclrf').hidden=true;gClearSend()});
 function openDM(id,name){
   $('#toast').hidden=true;$('#dmsh').hidden=false;if(dmEdit)dmEditSet(null,true);dmSel=null;
   if(id){dmPeer=id;const c=dmConv(id,name);c.unread=0;dmSave();setTimeout(()=>{try{$('#dmi').focus({preventScroll:true})}catch(e){}},60)}else dmPeer=null;
@@ -1974,7 +2025,7 @@ function renderDM(){
   {const g=(dms[GALL]&&dms[GALL].unread)||0,gb=$('#gopen');gb.replaceChildren(document.createTextNode('Genel sohbet'));if(g){const b=document.createElement('span');b.className='badge';b.textContent=g>9?'9+':String(g);gb.append(b)}}
   if($('#dmsh').hidden)return;
   const box=$('#dmlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.replaceChildren();
-  const inConv=!!dmPeer,isG=dmPeer===GALL;$('#dmnd').hidden=!inConv||isG;{const q=$('#dmquick').firstElementChild;if(q)q.hidden=isG}$('#dmback').hidden=!inConv;$('#dmf').hidden=!inConv;$('#dmquick').hidden=!inConv;
+  const inConv=!!dmPeer,isG=dmPeer===GALL;$('#dmnd').hidden=!inConv||isG;$('#gclr').hidden=!(isG&&isAdmin);if(!isG)$('#gclrf').hidden=true;{const q=$('#dmquick').firstElementChild;if(q)q.hidden=isG}$('#dmback').hidden=!inConv;$('#dmf').hidden=!inConv;$('#dmquick').hidden=!inConv;
   if(!inConv){
     $('#dmh').textContent='Mesajlar';
     dmConv(GALL,'Genel sohbet');const ids=[GALL,...Object.keys(dms).filter(k=>k!==GALL).sort((a,b)=>(dms[b].t||0)-(dms[a].t||0))];
@@ -1993,7 +2044,7 @@ function renderDM(){
   for(const m of c.msgs){if(m.hid)continue;
     if(m.nd){const p=document.createElement('p');p.className='sysm';p.textContent=(m.me?'Dürttünüz':peerLabel(dmPeer)+' sizi dürttü')+' · '+hm(m.ts);box.append(p);continue}
     const d=document.createElement('div');d.className='msg'+(m.me?' me':'')+(m.del?' del':'');if(!m.me)tintMsg(d,isG?m.from:dmPeer);
-    d.textContent=m.del?(m.me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.inv?(m.me?'Oyun daveti gönderdiniz · oda '+m.inv:'Sizi Tavla oyununa davet ediyor · oda '+m.inv):m.text;
+    d.textContent=m.del?(m.me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.inv?(m.me?'Oyun daveti gönderdiniz':'Sizi Tavla oyununa davet ediyor'):m.text;
     if(m.inv&&!m.me&&!m.del){const j=document.createElement('button');j.type='button';j.className='pri inv';j.textContent='Katıl';j.onclick=e=>{e.stopPropagation();closeDM();openSets(false);join(m.inv)};d.append(j)}
     const sm=document.createElement('small');sm.textContent=(m.me?'Siz':isG?shownName(m.fn||'?'):peerLabel(dmPeer))+' · '+new Date(m.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.ed?' · düzenlendi':'');d.append(sm);
     d.onclick=()=>{dmSel=dmSel===m.id?null:m.id;renderDM()};
@@ -2035,7 +2086,7 @@ try{landMQ.addEventListener('change',()=>{if(drag)dragEnd(0,0,true);setK();if(!S
 
 // "Çevrim içi oyna": open Ayarlar on the online section
 $('#playon').onclick=()=>{actx();openSets(true);const b=$('#mode button[data-v=online]');if(S.mode!=='online'&&b)b.click();setTimeout(()=>{const r=$('#rooms')||b;try{r&&r.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)};
-function ctaRender(){const on=S.mode==='online'&&S.code;$('#playonb').textContent=on?'Oda '+S.code:'Çevrim içi oyna';if(on)$('#playons').textContent='Odayı yönet, arkadaşını davet et'}
+function ctaRender(){const on=S.mode==='online'&&S.code;$('#playonb').textContent=on?(S.role==='w'||isAdmin?'Oda '+S.code:'Oda: '+(S.rname||'çevrim içi oyun')):'Çevrim içi oyna';if(on)$('#playons').textContent='Odayı yönet, arkadaşını davet et'}
 setInterval(ctaRender,1000);ctaRender();
 
 // tap "Oyna" next to someone online: a room is set up for you and they get an offer they can accept with one tap
