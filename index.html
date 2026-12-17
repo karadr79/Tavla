@@ -1538,7 +1538,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=40;
+const APPV=41;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1804,7 +1804,7 @@ function myStatus(){
   return 'Boşta';
 }
 function lpub(t,obj){const msg=obj===null?'':JSON.stringify(obj);for(const c of lobby){try{c.publish(NS+t,msg,{qos:1,retain:true})}catch(e){}}}
-function heartbeat(){if(!myName)return;rcUpdate();const o={n:myName,s:myStatus(),ts:Date.now(),v:APPV};if(rcCache.ct&&rcCache.code===(S.mode==='online'&&S.code?S.code:''))o.rc=rcCache.ct;lpub('presence/'+myId,o);dayTouch({})}
+function heartbeat(){if(!myName)return;rcUpdate();const o={n:myName,s:myStatus(),ts:Date.now(),v:APPV};if(rcCache.ct&&rcCache.code===(S.mode==='online'&&S.code?S.code:''))o.rc=rcCache.ct;lpub('presence/'+myId,o);presPost(o);dayTouch({})}
 function dayRec(){const k=dayKey();let r=lsGet('tavla-day-'+k,null);if(!r||typeof r!=='object')r={n:myName,first:Date.now(),last:Date.now(),g:0,ai:0,lc:0,on:0};return[k,r]}
 function dayTouch(inc){
   if(!myName)return;const[k,r]=dayRec();r.n=myName;r.last=Date.now();r.v=APPV;
@@ -1841,13 +1841,35 @@ function lobbyConnect(){
   setInterval(renderOnline,15000);
 }
 var lobbyT0=Date.now();
+/* Online list fallback over ntfy.sh, for networks where the MQTT brokers cannot be reached. Posted rarely (on change,
+   at most every 30 s, otherwise every 4 min) to stay inside ntfy's free limits; such entries count as online for 6 min. */
+const PRES_T='tavla-krd7-online-7f3a1c';var presES=null,presSeen=false,presLast=0,presSig='';
+function isLive(p){return p&&Date.now()-p.ts<(p.via==='n'?360000:150000)}
+function presPost(o){
+  const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';const now=Date.now();
+  if(o===null){try{fetch(base+PRES_T,{method:'POST',body:JSON.stringify({id:myId,off:1,ts:now}),keepalive:true}).catch(()=>{})}catch(e){}return}
+  const sig=o.n+'|'+o.s+'|'+(o.rc||'');if(!((sig!==presSig&&now-presLast>30000)||now-presLast>240000))return;
+  presSig=sig;presLast=now;fetch(base+PRES_T,{method:'POST',body:JSON.stringify(Object.assign({id:myId},o))}).catch(()=>{});
+}
+function presInbox(){
+  if(!window.EventSource||presES)return;const base=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
+  const es=new EventSource(base+PRES_T+'/sse?since=6m');presES=es;
+  es.onopen=()=>{presSeen=true;renderOnline()};
+  es.onmessage=e=>{let w,m;try{w=JSON.parse(e.data);m=JSON.parse(w.message)}catch(x){return}
+    if(!m||typeof m.id!=='string'||isMe(m.id))return;const id=m.id.slice(0,48),ts=Math.min(+m.ts||0,Date.now()+6e4);
+    if(m.off){if(presence[id]&&presence[id].ts<=ts){delete presence[id];seenOnline.delete(id)}renderOnline();return}
+    if(typeof m.n!=='string')return;if(presence[id]&&presence[id].ts>=ts)return;
+    presence[id]={n:m.n.slice(0,20),s:String(m.s||'').slice(0,40),ts,rc:typeof m.rc==='string'&&m.rc.length<800?m.rc:'',via:'n'};
+    if(isLive(presence[id]))onlineNotice(id,presence[id]);renderOnline()};
+  es.onerror=()=>{if(es.readyState===2){presES=null;setTimeout(presInbox,10000)}};
+}
 function renderOnline(){
   const box=$('#onll');if(!box)return;box.replaceChildren();
-  const now=Date.now(),live=Object.entries(presence).filter(([id,p])=>now-p.ts<150000||isMe(id));
+  const now=Date.now(),live=Object.entries(presence).filter(([id,p])=>isLive(p)||isMe(id));
   if(myName&&!live.some(([id])=>isMe(id)))live.push([myId,{n:myName,s:myStatus(),ts:now}]);
   live.sort((a,b)=>(isMe(b[0])-isMe(a[0]))||a[1].n.localeCompare(b[1].n,'tr'));
   $('#onlh').textContent='Çevrim içi oyuncular ('+live.length+')';$('#playons').textContent=S.mode==='online'&&S.code?'Odayı yönet, arkadaşını davet et':live.length>1?(live.length-1)+' kişi daha çevrim içi · oda kur ya da katıl':'Arkadaşınla oda kur ya da odasına katıl';
-  if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent=Date.now()-lobbyT0>25000?'Çevrim içi sunuculara ulaşılamıyor. İnternet bağlantınızı kontrol edin ya da başka bir ağ (Wi-Fi / mobil veri) deneyin. Ayrıntı için: Ayarlar → Bağlantı testi.':'Sunuculara bağlanılıyor…';box.append(p)}
+  if(!lobby.some(c=>c.connected)&&!(presES&&presES.readyState===1&&presSeen)){const p=document.createElement('p');p.className='note';p.textContent=Date.now()-lobbyT0>25000?'Çevrim içi sunuculara ulaşılamıyor. İnternet bağlantınızı kontrol edin ya da başka bir ağ (Wi-Fi / mobil veri) deneyin. Ayrıntı için: Ayarlar → Bağlantı testi.':'Sunuculara bağlanılıyor…';box.append(p)}
   for(const[id,p]of live){const r=document.createElement('div');r.className='onl';
     const av=document.createElement('span');av.className='av';av.textContent=(p.n||'?').trim().slice(0,1).toLocaleUpperCase('tr');
     const nm=document.createElement('b');nm.textContent=shownName(p.n)+(isMe(id)?' (siz)':'');
@@ -1865,7 +1887,7 @@ function renderAdmin(){
   $('#adm0').hidden=isAdmin;$('#adm1').hidden=!isAdmin;if(!isAdmin)return;
   const days=lastDays(7),today=dayRecs[days[0]]||{};
   const people=Object.values(today),games=people.reduce((a,r)=>a+r.ai+r.lc,0)+Math.round(people.reduce((a,r)=>a+r.on,0)/2);
-  const now=Date.now(),onl=Object.entries(presence).filter(([id,p])=>now-p.ts<150000).length;
+  const onl=Object.entries(presence).filter(([id,p])=>isLive(p)).length;
   const g=$('#admsum');g.replaceChildren();
   for(const[v,l]of[[onl,'Şu an çevrim içi'],[people.length,'Bugün giren'],[games,'Bugün oyun']]){const d=document.createElement('div');const b=document.createElement('b');b.textContent=String(v);const sp=document.createElement('span');sp.textContent=l;d.append(b,sp);g.append(d)}
   const bars=$('#admbars');bars.replaceChildren();const max=Math.max(1,...days.map(d=>Object.keys(dayRecs[d]||{}).length));
@@ -1889,7 +1911,7 @@ $('#admb').onclick=async()=>{const v=$('#admp').value;if(!v)return;$('#admb').di
   renderAdmin();note('Yönetici paneli açıldı.',1800)};
 $('#admp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#admb').click()});
 $('#admx').onclick=()=>{isAdmin=false;try{localStorage.removeItem('tavla-admin');localStorage.removeItem('tavla-admkey');localStorage.removeItem('tavla-admrsa')}catch(e){}rcPlain={};rcKey=null;for(const c of lobby){try{c.unsubscribe(lastDays(7).map(d=>NS+'day/'+d+'/+'))}catch(e){}}dayRecs={};renderAdmin()};
-addEventListener('pagehide',()=>{lpub('presence/'+myId,null)});
+addEventListener('pagehide',()=>{lpub('presence/'+myId,null);presPost(null)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of lobby){if(!c.connected){try{c.reconnect()}catch(e){}}}heartbeat()}});
 // entry notice: a push to the owner's ntfy topic when someone opens the app (never from the owner's own phone,
 // at most once every 15 minutes per phone). GET to /publish with query parameters is a simple no-cors request.
@@ -2052,13 +2074,13 @@ function renderDM(){
     if(ids.length<2){const p=document.createElement('p');p.className='chempty';p.textContent='Özel mesajınız yok. Birine yazmak için çevrim içi listesinde adının yanındaki “Mesaj”a dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
     for(const id of ids){const c=dms[id],last=[...c.msgs].reverse().find(m=>!m.hid);const b=document.createElement('button');b.type='button';b.className='conv';
       const av=document.createElement('span');av.className='av';av.style.cssText='width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2a1a05;background:#e2b45c';av.textContent=id===GALL?'#':(c.n||'?').slice(0,1).toLocaleUpperCase('tr');
-      const mid=document.createElement('span');const nm=document.createElement('b');nm.textContent=peerLabel(id);if(presence[id]&&Date.now()-presence[id].ts<150000){const d=document.createElement('span');d.className='dot2';d.title='çevrim içi';nm.append(d)}
+      const mid=document.createElement('span');const nm=document.createElement('b');nm.textContent=peerLabel(id);if(presence[id]&&isLive(presence[id])){const d=document.createElement('span');d.className='dot2';d.title='çevrim içi';nm.append(d)}
       const sm=document.createElement('small');sm.textContent=id===GALL&&!last?'Çevrim içi herkesle yazışın':last?(last.me?'Siz: ':id===GALL?shownName(last.fn||'?')+': ':'')+(last.nd?'Dürtme':last.del?'Mesaj geri alındı':last.inv?'Oyun daveti':last.text):'';mid.append(nm,sm);
       const rt=document.createElement('span');if(c.unread){const bd=document.createElement('span');bd.className='badge';bd.textContent=String(c.unread);rt.append(bd)}
       b.append(av,mid,rt);b.onclick=()=>openDM(id);box.append(b)}
     return;
   }
-  const c=dmConv(dmPeer),online=isG||presence[dmPeer]&&Date.now()-presence[dmPeer].ts<150000;
+  const c=dmConv(dmPeer),online=isG||presence[dmPeer]&&isLive(presence[dmPeer]);
   $('#dmh').textContent=isG?'Genel sohbet · herkes':peerLabel(dmPeer)+(online?'':' · çevrim dışı');
   if(!c.msgs.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent=isG?'Burayı çevrim içi herkes görür. İlk mesajı siz yazın! Mesajlar 2 saat sonra silinir.':(online?'Merhaba deyin ya da oyuna davet edin.':'Şu an çevrim dışı; 2 saat içinde açarsa mesajınız ona ulaşır.')+' Mesajlar 2 saat sonra silinir.';box.append(p)}
   for(const m of c.msgs){if(m.hid)continue;
@@ -2085,7 +2107,7 @@ $('#msnd').onclick=e=>{const b=e.target.closest('button');if(!b)return;msgSound=
 document.querySelectorAll('#msnd button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===(msgSound?'1':'0')));
 renderDM();
 renderAdmin();renderOnline();
-gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();gInbox();let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
+gateReady.then(()=>{entryNotice();lobbyConnect();dmInbox();gInbox();presInbox();setTimeout(heartbeat,1500);let lastS='';setInterval(()=>{const s=myStatus();if(s!==lastS){lastS=s;heartbeat();renderOnline()}},3000)});
 
 /* ================= LAYOUT (portrait / landscape) ================= */
 const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
