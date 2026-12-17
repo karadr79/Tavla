@@ -285,6 +285,9 @@ html.noscroll,html.noscroll body{overflow:hidden}
   #act{grid-area:1/1}#undo{grid-area:1/2}#setb{grid-area:2/1}#resb{grid-area:2/2}#chatb{grid-area:3/1/4/3}
   #onll{max-height:232px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 }
+
+.netr{display:grid;gap:4px;margin-top:10px;font-size:13.5px}.netr div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.netr .ok{color:#2f9e5b;font-weight:600}.netr .no{color:#c0392b;font-weight:600}.netr .wait{color:var(--mut)}
 </style>
 
 </head>
@@ -455,6 +458,12 @@ html.noscroll,html.noscroll body{overflow:hidden}
         <p class="note">Oda siz silene kadar kalır. Uygulamayı kapatıp açınca kaldığınız yerden devam edersiniz; ikiniz de uygulamayı açınca otomatik bağlanırsınız.</p>
       </div>
       <p class="note" id="onerr"></p>
+    </div>
+    <div class="card" id="netc">
+      <h2>Bağlantı testi</h2>
+      <p class="note">Çevrim içi oyun, sohbet ve radyonun kullandığı sunuculara bu cihazdan ulaşılıp ulaşılamadığını gösterir.</p>
+      <button id="netb" type="button">Testi başlat</button>
+      <div id="netr" class="netr"></div>
     </div>
     <div class="card" id="admc">
       <h2>Yönetici</h2>
@@ -1529,9 +1538,9 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=39;
+const APPV=40;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
-const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
 // ... plus ntfy.sh over plain HTTPS (port 443) as an independent second path; it also keeps 12 h of history
 const NTFY=qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/';
@@ -1831,13 +1840,14 @@ function lobbyConnect(){
   clearInterval(hbT);hbT=setInterval(heartbeat,45000);
   setInterval(renderOnline,15000);
 }
+var lobbyT0=Date.now();
 function renderOnline(){
   const box=$('#onll');if(!box)return;box.replaceChildren();
   const now=Date.now(),live=Object.entries(presence).filter(([id,p])=>now-p.ts<150000||isMe(id));
   if(myName&&!live.some(([id])=>isMe(id)))live.push([myId,{n:myName,s:myStatus(),ts:now}]);
   live.sort((a,b)=>(isMe(b[0])-isMe(a[0]))||a[1].n.localeCompare(b[1].n,'tr'));
   $('#onlh').textContent='Çevrim içi oyuncular ('+live.length+')';$('#playons').textContent=S.mode==='online'&&S.code?'Odayı yönet, arkadaşını davet et':live.length>1?(live.length-1)+' kişi daha çevrim içi · oda kur ya da katıl':'Arkadaşınla oda kur ya da odasına katıl';
-  if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent='Sunuculara bağlanılıyor…';box.append(p)}
+  if(!lobby.some(c=>c.connected)){const p=document.createElement('p');p.className='note';p.textContent=Date.now()-lobbyT0>25000?'Çevrim içi sunuculara ulaşılamıyor. İnternet bağlantınızı kontrol edin ya da başka bir ağ (Wi-Fi / mobil veri) deneyin. Ayrıntı için: Ayarlar → Bağlantı testi.':'Sunuculara bağlanılıyor…';box.append(p)}
   for(const[id,p]of live){const r=document.createElement('div');r.className='onl';
     const av=document.createElement('span');av.className='av';av.textContent=(p.n||'?').trim().slice(0,1).toLocaleUpperCase('tr');
     const nm=document.createElement('b');nm.textContent=shownName(p.n)+(isMe(id)?' (siz)':'');
@@ -2125,7 +2135,7 @@ $('#offn').onclick=()=>{$('#offer').hidden=true;clearTimeout(offerT);if(offerFro
 /* ================= RADIO =================
    Live stations come from the public Radio Browser directory (radio-browser.info), looked up by name when tapped,
    so a station that changes its stream address keeps working. Only https streams play on the https site. */
-const RB=qs.get('rb')?[qs.get('rb')]:['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
+const RB=qs.get('rb')?[qs.get('rb')]:['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://all.api.radio-browser.info'];
 const R_TR=[['TRT FM','TRT FM','TR'],['TRT Türkü','TRT Türkü','TR'],['TRT Nağme','TRT Nağme','TR'],['TRT Radyo 3','Radyo 3','TR'],['Kral FM','Kral FM','TR'],['Power Türk','Power Türk','TR'],['Joy Türk','Joy Türk','TR'],['Best FM','Best FM','TR'],['Radyo Eksen','Radyo Eksen','TR'],['Virgin Radio','Virgin Radio','TR']];
 const R_WORLD=[['BBC World Service','BBC World Service',''],['FIP · Paris','FIP',''],['Radio Swiss Jazz','Radio Swiss Jazz',''],['Radio Swiss Classic','Radio Swiss Classic',''],['Jazz24','Jazz24',''],['KEXP · Seattle','KEXP',''],['Radio Paradise','Radio Paradise',''],['SomaFM Groove Salad','Groove Salad',''],['Classic FM','Classic FM','GB'],['Radio Nova','Radio Nova','FR']];
 const radio={el:null,hls:null,cur:null,cands:[],ci:0,on:false,tab:'tr',gen:'all',results:[],busy:0,open:false,genres:{},gload:{}};
@@ -2133,9 +2143,11 @@ try{const sv=JSON.parse(localStorage.getItem('tavla-radio')||'null');if(sv&&type
 let rvol=.6;try{const v=parseFloat(localStorage.getItem('tavla-rvol'));if(v>=0&&v<=1)rvol=v}catch(e){}
 const httpOK=location.protocol==='http:';
 const okStream=x=>x&&typeof x.url_resolved==='string'&&(/^https:\/\//.test(x.url_resolved)||(httpOK&&/^http:\/\//.test(x.url_resolved)))&&x.lastcheckok!==0;
+let rbBest=null;
+async function rbOne(h,path){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);try{const r=await fetch(h+path,{signal:ac.signal});if(!r.ok)throw new Error('http');const j=await r.json();rbBest=h;return j}finally{clearTimeout(t)}}
 async function rbGet(path){
-  for(const h of RB){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);const r=await fetch(h+path,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}catch(e){}}
-  throw new Error('rb');
+  if(rbBest){try{return await rbOne(rbBest,path)}catch(e){rbBest=null}}
+  return await new Promise((ok,no)=>{let left=RB.length;for(const h of RB)rbOne(h,path).then(ok,()=>{if(--left===0)no(new Error('rb'))})});
 }
 async function rbSearch(name,cc,limit){
   const q='/json/stations/search?name='+encodeURIComponent(name)+(cc?'&countrycode='+cc:'')+'&hidebroken=true&order=clickcount&reverse=true&limit='+(limit||12);
@@ -2234,6 +2246,22 @@ $('#rsearch').addEventListener('submit',async e=>{e.preventDefault();const q=$('
 $('#rvol').value=String(rvol);$('#rvol').addEventListener('input',e=>{rvol=Math.max(0,Math.min(1,parseFloat(e.target.value)||0));if(radio.el)radio.el.volume=rvol;try{localStorage.setItem('tavla-rvol',String(rvol))}catch(x){}});
 try{if(navigator.mediaSession){navigator.mediaSession.setActionHandler('play',()=>radioStart());navigator.mediaSession.setActionHandler('pause',()=>radioStop());navigator.mediaSession.setActionHandler('stop',()=>radioStop())}}catch(e){}
 rRender();
+
+// Ayarlar → Bağlantı testi: tries each server this app depends on and shows which ones this device and network can reach
+const NETCHK=[
+  ...BROKERS.map((u,i)=>({name:'Oyun sunucusu '+(i+1)+' ('+u.replace(/^wss?:\/\//,'').split(/[:/]/)[0]+')',kind:'mqtt',u})),
+  {name:'Çevrim dışı teslim (ntfy.sh)',kind:'http',u:(qs.has('ntfy')?qs.get('ntfy'):'https://ntfy.sh/')+'v1/health'},
+  ...RB.slice(0,3).map(h=>({name:'Radyo dizini ('+h.replace('https://','').split('.')[0]+')',kind:'http',u:h+'/json/stats'}))];
+function netOne(c){return new Promise(res=>{const t0=performance.now(),done=v=>res(v?Math.round(performance.now()-t0):-1);
+  if(c.kind==='http'){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);fetch(c.u,{signal:ac.signal,cache:'no-store'}).then(r=>{clearTimeout(t);done(r.ok)}).catch(()=>{clearTimeout(t);done(false)});return}
+  let cl,fin=false;const end=v=>{if(fin)return;fin=true;clearTimeout(t);try{cl.end(true)}catch(e){}done(v)};const t=setTimeout(()=>end(false),9000);
+  try{cl=mqtt.connect(c.u,{clientId:'tn_'+Math.random().toString(36).slice(2,10),connectTimeout:8500,reconnectPeriod:0});cl.on('connect',()=>end(true));cl.on('error',()=>end(false));cl.on('close',()=>end(false))}catch(e){end(false)}})}
+$('#netb').onclick=async()=>{const box=$('#netr');box.replaceChildren();$('#netb').disabled=true;
+  const rows=NETCHK.map(c=>{const d=document.createElement('div');const a=document.createElement('span');a.textContent=c.name;const b=document.createElement('span');b.className='wait';b.textContent='…';d.append(a,b);box.append(d);return b});
+  const res=await Promise.all(NETCHK.map((c,i)=>netOne(c).then(ms=>{rows[i].className=ms>=0?'ok':'no';rows[i].textContent=ms>=0?'✓ '+ms+' ms':'✗ ulaşılamadı';return ms})));
+  const g=res.slice(0,BROKERS.length).some(x=>x>=0),r=res.slice(BROKERS.length+1).some(x=>x>=0);
+  const p=document.createElement('p');p.className='note';p.textContent=(g?'Çevrim içi oyun ve sohbet çalışabilir. ':'Oyun sunucularının hiçbirine ulaşılamadı: bu ağ (ör. kurum Wi-Fi’si) WebSocket bağlantılarını engelliyor olabilir; mobil veriyle deneyin. ')+(r?'Radyo dizinine ulaşılıyor.':'Radyo dizinine ulaşılamadı.');box.append(p);
+  $('#netb').disabled=false};
 /* ================= BOOT ================= */
 const booted=load();S.startKey=pkey(S.P);if(!booted)S.mode='ai';render();
 gateReady.then(()=>{if(booted){if(S.phase==='roll'&&who(S.turn)==='ai')setTimeout(aiRoll,700)}else newMatch()});
