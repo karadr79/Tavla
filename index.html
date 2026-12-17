@@ -288,6 +288,35 @@ html.noscroll,html.noscroll body{overflow:hidden}
 
 .netr{display:grid;gap:4px;margin-top:10px;font-size:13.5px}.netr div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .netr .ok{color:#2f9e5b;font-weight:600}.netr .no{color:#c0392b;font-weight:600}.netr .wait{color:var(--mut)}
+
+#chatdock .dockh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#chatdock .dockh span{display:flex;gap:6px}#chatdock .dockh button{min-height:34px;padding:0 10px;font-size:13px}
+.dockl{max-height:190px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;margin:8px 0;scrollbar-width:thin}
+.dockl .msg{font-size:14px;padding:6px 10px;max-width:92%}.dockl .msg small{font-size:10.5px}
+.dockl .chempty{font-size:13px;margin:4px 0}
+.dockf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.dockf input{font-size:16px;min-width:0}
+@media (orientation:landscape) and (max-height:600px){.dockl{max-height:110px}}
+
+/* match end: the board goes under the loser's arm */
+.koltuk{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,6,3,.9);padding:16px;cursor:pointer}
+.koltuk[hidden]{display:none}
+.koltuk .kbox{width:min(340px,92vw);text-align:center;color:#fbe9c4}
+.koltuk svg{width:100%;height:auto;display:block}
+.koltuk p{font:400 24px/1.25 Marcellus,Georgia,serif;margin:6px 0 4px;opacity:0}
+.koltuk small{opacity:.6;font-size:12.5px}
+.koltuk .kcase,.koltuk .karm,.koltuk .kfig{transform-box:view-box}
+.koltuk .karm{transform-origin:161px 140px}.koltuk .kfig{transform-origin:190px 285px}
+.koltuk.run .kcase{animation:kfly 1.7s cubic-bezier(.2,.7,.2,1) both}
+.koltuk.run .karm{animation:karm 1.9s ease-in-out both}
+.koltuk.run .kfig{animation:kfig 1.9s ease-in-out both}
+.koltuk.run p{animation:kcap .6s 1.5s ease-out forwards}
+.koltuk .ksweat{opacity:0}.koltuk.run .ksweat{animation:ksw 1.2s 1.6s ease-in infinite}
+@keyframes kfly{0%{transform:translate(-260px,-170px) rotate(-260deg) scale(.7)}62%{transform:translate(0,0) rotate(10deg) scale(1)}78%{transform:translate(0,0) rotate(-5deg)}100%{transform:none}}
+@keyframes karm{0%,55%{transform:rotate(-75deg)}78%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+@keyframes kfig{0%,60%{transform:none}70%{transform:scale(1.03,.96)}82%{transform:scale(.99,1.02)}100%{transform:none}}
+@keyframes kcap{to{opacity:1}}
+@keyframes ksw{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.koltuk.run .kcase,.koltuk.run .karm,.koltuk.run .kfig{animation:none}.koltuk p{opacity:1}}
 </style>
 
 </head>
@@ -396,6 +425,26 @@ html.noscroll,html.noscroll body{overflow:hidden}
       <p class="note" id="resn"></p>
     </div></div>
     <div id="offer" class="offer" hidden role="dialog" aria-modal="true" aria-labelledby="offh"><div class="box"><h3 id="offh">Oyun teklifi</h3><p id="offp"></p><div class="ovbs"><button id="offy" class="pri" type="button">Kabul et, oynayalım</button><button id="offn" type="button">Şimdi değil</button></div></div></div>
+<div id="koltuk" class="koltuk" hidden role="dialog" aria-label="Tavla koltuk altına"><div class="kbox">
+  <svg viewBox="0 0 320 300" aria-hidden="true">
+    <defs><linearGradient id="kwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a5a2b"/><stop offset=".5" stop-color="#7a3f1c"/><stop offset="1" stop-color="#5a2c12"/></linearGradient></defs>
+    <ellipse cx="190" cy="288" rx="62" ry="8" fill="#000" opacity=".25"/>
+    <g class="kfig">
+      <rect x="168" y="212" width="17" height="72" rx="7" fill="#2a2a33"/><rect x="195" y="212" width="17" height="72" rx="7" fill="#2a2a33"/>
+      <rect x="160" y="128" width="62" height="98" rx="22" fill="#2f4a86"/><path d="M180 130 191 152 202 130" fill="#e8e1d2"/>
+      <rect x="212" y="138" width="17" height="70" rx="8" fill="#2a4178"/><circle cx="220" cy="210" r="8" fill="#e9c3a0"/>
+      <circle cx="191" cy="96" r="29" fill="#e9c3a0"/><path d="M163 88c4-20 20-28 34-26 12 2 22 10 23 24-8-6-18-8-30-6-11 2-20 6-27 8z" fill="#3a2618"/>
+      <circle cx="181" cy="100" r="2.6" fill="#2a1a10"/><circle cx="201" cy="100" r="2.6" fill="#2a1a10"/>
+      <path d="M182 115q9-6 18 0" fill="none" stroke="#7a3b2a" stroke-width="2.4" stroke-linecap="round"/>
+      <path class="ksweat" d="M215 86q4 7 0 10q-4-3 0-10z" fill="#7cc7ff"/>
+    </g>
+    <g class="kcase"><rect x="104" y="158" width="78" height="50" rx="6" fill="url(#kwood)" stroke="#3d1d0a" stroke-width="2"/>
+      <rect x="110" y="164" width="66" height="38" rx="3" fill="none" stroke="#e9dcc0" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <line x1="143" y1="158" x2="143" y2="208" stroke="#3d1d0a" stroke-width="2.4"/><rect x="138" y="152" width="10" height="7" rx="2" fill="#d4a54b"/>
+      <path d="M128 183l6-6 6 6-6 6zM146 183l6-6 6 6-6 6z" fill="#e9dcc0" opacity=".8"/></g>
+    <g class="karm"><rect x="152" y="134" width="18" height="76" rx="9" fill="#2a4178"/><circle cx="161" cy="212" r="8.5" fill="#e9c3a0"/></g>
+  </svg>
+  <p id="kcap"></p><small>Devam etmek için dokunun</small></div></div>
 <div id="over" hidden><div class="box"><h3 id="ovh"></h3><p id="ovp"></p><p id="ovt" hidden></p><p id="ovq"></p><div class="ovbs"><button id="ovb" class="pri">Evet, oynayalım</button><button id="ovn">Hayır</button></div></div></div>
   </section>
 
@@ -404,6 +453,11 @@ html.noscroll,html.noscroll body{overflow:hidden}
       <p id="msg">Hoş geldiniz</p>
       <p id="sub"></p>
       <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
+    </div>
+    <div class="card" id="chatdock" hidden>
+      <div class="dockh"><b>Sohbet</b><span><button id="dockall" type="button">Tümü</button><button id="dockx" type="button">Gizle</button></span></div>
+      <div id="dockl" class="dockl" aria-live="polite"></div>
+      <form id="dockf" class="dockf"><input id="docki" maxlength="300" placeholder="Mesaj yazın" autocomplete="off" aria-label="Mesaj"><button type="submit" class="pri">Gönder</button></form>
     </div>
     <div class="card oncard" id="onlc">
       <button id="playon" type="button" class="ctab"><span class="live" aria-hidden="true"></span><span><b id="playonb">Çevrim içi oyna</b><small id="playons">Arkadaşınla oda kur ya da odasına katıl</small></span><span class="ar" aria-hidden="true">›</span></button>
@@ -442,7 +496,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
       <h2>Oyun türü</h2>
       <div class="seg" id="mode"><button data-v="ai">Yapay zekâ</button><button data-v="local">Aynı cihazda</button><button data-v="online">Çevrim içi</button></div>
       <div id="aiopt"><h2>Zorluk</h2><div class="seg" id="lvl"><button data-v="1">Kolay</button><button data-v="2">Orta</button><button data-v="3">Zor</button></div></div>
-      <h2>Hamle süresi</h2><div class="seg" id="tlim"><button data-v="0">Kapalı</button><button data-v="12">Açık · 5 + 12 sn</button></div>
+      <h2>Hamle süresi</h2><div class="seg" id="tlim"><button data-v="0">Kapalı</button><button data-v="15">Açık · 8 + 15 sn</button></div>
       <div id="tgopt"><h2>Maç uzunluğu</h2><div class="seg" id="tg"><button data-v="1">1 sayı</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
       <button id="newm" style="width:100%">Yeni maç başlat</button></div>
     </div>
@@ -503,7 +557,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
         <li>Taşı parmağınızla ya da fareyle sürükleyip bırakın; isterseniz taşa dokunup parlayan hedefe de dokunabilirsiniz. İki zarın toplamı kadar uzağa tek seferde götürebilirsiniz. Kırık taş önce bara, sonra rakibin evinden girer.</li>
         <li>İki zarı da oynamak zorunludur; yalnız biri oynanabiliyorsa büyük zar oynanır. Çift atınca dört hamle.</li>
         <li>Kendi evinizde (son 6 hane) rakip pulunu kıran pul, o el içinde oradan oynanamaz; kırıp kaçmak yok.</li>
-        <li>Hamle süresi açıkken zar atmak için 5, oynamak için 12 saniyeniz var; süre dolarsa zar kendiliğinden atılır, hamle sizin yerinize tamamlanır.</li>
+        <li>Hamle süresi açıkken zar atmak için 8, oynamak için 15 saniyeniz var; süre dolarsa zar kendiliğinden atılır, hamle sizin yerinize tamamlanır.</li>
         <li>Tüm taşlar evdeyken toplama başlar. Rakip hiç taş toplamadan kaybederse <b>mars</b>: 2 sayı.</li>
         <li>Hamle bitince zarlara ya da Onayla’ya dokunun; o ana kadar Geri al serbest.</li>
         <li>Telefona kurmak için: iPhone’da Safari’de Paylaş → Ana Ekrana Ekle; Android’de Chrome menüsü → Uygulamayı yükle.</li>
@@ -731,7 +785,7 @@ function chooseAI(P,c,T,lvl){
 /* ================= STATE ================= */
 let myId='',localId='';try{myId=localStorage.getItem('tavla-id')||'';if(!myId){myId=Math.random().toString(36).slice(2,12);localStorage.setItem('tavla-id',myId)}}catch(e){myId=Math.random().toString(36).slice(2,12)}
 localId=myId;const isMe=id=>!!id&&(id===myId||id===localId);
-const MOVE_S=12;let tlSetting=MOVE_S;try{const v=localStorage.getItem('tavla-tl');if(v!==null)tlSetting=+v===0?0:MOVE_S}catch(e){}
+const MOVE_S=15;let tlSetting=MOVE_S;try{const v=localStorage.getItem('tavla-tl');if(v!==null)tlSetting=+v===0?0:MOVE_S}catch(e){}
 let GEN=0; // bumped whenever the game context changes (mode switch, entering/leaving a room); stale async flows stop
 const S={tl:tlSetting,mode:'ai',level:2,target:3,aiColor:-1,view:1,P:startPos(),turn:1,phase:'idle',T:null,dice2:[],sel:null,score:[0,0],winner:0,pts:0,seq:0,undo:[],open:null,code:'',players:{},my:0,rollId:0,busy:false,think:false,last:null,sound:true};
 const who=c=>S.mode==='ai'?(c===S.aiColor?'ai':'me'):S.mode==='local'?'me':(c===S.my?'me':'remote');
@@ -787,7 +841,7 @@ renderStats();
 // Each human turn gets tl seconds to roll and tl seconds to move. On expiry the dice are rolled,
 // or the rest of the move is completed with a sensible play, and the turn passes.
 const tmr={key:'',deadline:0,left:null,hiddenAt:0,lastTick:0};
-const ROLL_S=5; // seconds to roll; S.tl (MOVE_S = 12) is the time to move
+const ROLL_S=8; // seconds to roll; S.tl (MOVE_S = 15) is the time to move
 const tmrTotal=()=>S.phase==='roll'?ROLL_S:S.tl;
 function tmrActive(){
   if(!gatePassed||!S.tl||S.busy||who(S.turn)!=='me')return false;
@@ -893,15 +947,15 @@ function chatMerge(list,live){
     chat.push(m);ch=true;if(live&&!isMe(m.from)&&!m.del){if(m.nd){if(Date.now()-m.ts<60000)nudge=m}else last=m}}
   if(!ch)return;
   chat.sort((a,b)=>a.ts-b.ts);if(chat.length>150)chat=chat.slice(-150);cSet('tavla-chat-'+code,chat);
-  if(nudge){buzz();if(!chatOpen){unread++;toast('sizi dürttü!')}}
-  if(last){if(!chatOpen){unread++;toast(last.text)}playMsg()}
+  if(nudge){buzz();if(!chatOpen&&!(dockVis()&&!document.hidden)){unread++;toast('sizi dürttü!')}}
+  if(last){if(!chatOpen&&!(dockVis()&&!document.hidden)){unread++;toast(last.text)}playMsg()}
   renderChat();
 }
 const newMsgId=()=>String(myId).slice(-10)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function chatSend(text){
   text=(text||'').trim().slice(0,300);if(!text||!S.code)return;
   const m={id:newMsgId(),from:myId,text,ts:Date.now()};
-  chatMerge([m],false);chatTransport(m);
+  chatMerge([m],false);chatTransport(m);if(!dockOn)setDock(true);
 }
 let chatEdit=null,chatSel=null,lastNudge=0;
 function chatEditSet(id){chatEdit=id;chatSel=null;$('#chated').hidden=!id;$('#chatsend').textContent=id?'Kaydet':'Gönder';const i=$('#chati');const x=id&&chat.find(y=>y.id===id);i.value=x?x.text:'';i.placeholder=id?'Mesajı düzenleyin':'Mesaj yazın';renderChat();if(id)setTimeout(()=>{try{i.focus();i.setSelectionRange(i.value.length,i.value.length)}catch(e){}},30)}
@@ -924,6 +978,7 @@ setInterval(chatPrune,60000);
 function renderChat(){
   const b=$('#chatb');b.hidden=!(S.mode==='online'&&S.code);
   b.replaceChildren(document.createTextNode('Sohbet'));if(unread){const s=document.createElement('span');s.className='badge';s.textContent=unread>9?'9+':String(unread);b.append(s)}
+  $('#chatdock').hidden=!dockVis();if(dockVis())renderDock();
   if(!chatOpen)return;
   const box=$('#chatlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.replaceChildren();
   if(!chat.some(m=>!m.hid)){const p=document.createElement('p');p.className='chempty';p.textContent='Henüz mesaj yok. Rakibinize bir şey yazın ya da aşağıdaki hazır mesajlardan birine dokunun. Mesajlar 2 saat sonra silinir.';box.append(p)}
@@ -936,6 +991,23 @@ function renderChat(){
     box.append(d)}
   if(atEnd||box.dataset.first!=='0'){box.scrollTop=box.scrollHeight;box.dataset.first='0'}
 }
+// the docked chat: after your first message the conversation stays open in the side column, under the game
+var dockOn=false;try{dockOn=localStorage.getItem('tavla-dock')==='1'}catch(e){}
+function dockVis(){return dockOn&&S.mode==='online'&&!!S.code}
+function setDock(on){dockOn=on;try{localStorage.setItem('tavla-dock',on?'1':'0')}catch(e){}renderChat()}
+function renderDock(){
+  const box=$('#dockl'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.replaceChildren();
+  const vis=chat.filter(m=>!m.hid).slice(-30);
+  if(!vis.length){const p=document.createElement('p');p.className='chempty';p.textContent='Rakibinize bir şey yazın.';box.append(p)}
+  for(const m of vis){const me=isMe(m.from);
+    if(m.nd){const p=document.createElement('p');p.className='sysm';p.textContent=(me?'Rakibinizi dürttünüz':oppName()+' sizi dürttü')+' · '+hm(m.ts);box.append(p);continue}
+    const d=document.createElement('div');d.className='msg'+(me?' me':'')+(m.del?' del':'');if(!me)tintMsg(d,m.from);d.textContent=m.del?(me?'Bu mesajı geri aldınız':'Bu mesaj geri alındı'):m.text;
+    const sm=document.createElement('small');sm.textContent=(me?'Siz':oppName())+' · '+hm(m.ts)+(m.ed?' · düzenlendi':'');d.append(sm);box.append(d)}
+  if(atEnd||box.dataset.first!=='0'){box.scrollTop=box.scrollHeight;box.dataset.first='0'}
+}
+$('#dockf').addEventListener('submit',e=>{e.preventDefault();const i=$('#docki');chatSend(i.value);i.value='';try{i.focus({preventScroll:true})}catch(x){}});
+$('#dockall').onclick=()=>openChat(true);
+$('#dockx').onclick=()=>setDock(false);
 function openChat(on){chatOpen=on;if(!on){chatSel=null;if(chatEdit)chatEditSet(null)}$('#chats').hidden=!on;$('#toast').hidden=true;if(on){unread=0;$('#chatlist').dataset.first='1';renderChat();setTimeout(()=>{try{$('#chati').focus({preventScroll:true})}catch(e){}},60)}else renderChat()}
 $('#quick').replaceChildren(...QUICK.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>chatSend(q);return b}));
 $('#chatb').onclick=()=>openChat(true);
@@ -1096,7 +1168,7 @@ function render(){
         h+=`<use href="#${c===fbColor()?'cf':c===1?'cw':'cb'}" x="${x}" y="${y}" opacity="${multi?.22:.42}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="32" fill="none" stroke="#f2c867" stroke-width="${multi?2:3}" stroke-dasharray="${multi?'3 6':'7 6'}" opacity="${multi?.75:1}" pointer-events="none"/>`}}
   }
   $('#hl').innerHTML=h;bd.classList.toggle('grab',L.length>0);
-  drawLast(!S.busy&&(S.phase==='roll'||(S.phase==='move'&&!!S.T&&S.T.made.length===0)));
+  drawLast(false); // move trail lines turned off
   drawDice();
   panel();
 }
@@ -1196,7 +1268,7 @@ function panel(){
     $('#over').classList.toggle('mars',marsWin);
     if(marsWin){const k=[S.mode,S.code||'',S.gid||0,S.seq||0,S.score.join('-')].join(':');if(k!==confettiKey){confettiKey=k;confetti()}}
     $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?(S.mode==='online'?oppName():'Rakip')+' pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
-    renderAgain(matchWon);renderTease();
+    renderAgain(matchWon);renderTease();koltukMaybe(matchWon);
   }else ov.hidden=true;
 }
 
@@ -1511,6 +1583,19 @@ function renderTease(){
   if(key!==teaseKey){teaseKey=key;const list=S.resigned?TEASE_RES:S.pts===2?TEASE_MARS:(S.mode==='ai'&&S.level===1&&Math.random()<.5)?TEASE_EASY:TEASE;teaseText=pickTease(list)}
   el.textContent=S.mode==='local'?colName(loser)+', '+teaseText.charAt(0).toLocaleLowerCase('tr')+teaseText.slice(1):teaseText;el.hidden=false;
 }
+// when the whole match is over, both players see the board handed over to go under the loser's arm
+var koltukKey='',koltukT=0;try{koltukKey=sessionStorage.getItem('tavla-koltuk')||''}catch(e){}
+function koltukMaybe(matchWon){
+  if(!matchWon||S.phase!=='over'||!S.winner)return;
+  const key=[S.mode,S.code||'',S.gid||0,S.rollId||0,S.winner,S.score.join('-')].join(':');if(key===koltukKey)return;
+  koltukKey=key;try{sessionStorage.setItem('tavla-koltuk',key)}catch(e){}
+  const loser=-S.winner;let me=0;
+  if(S.mode==='ai')me=S.winner===-S.aiColor?1:-1;else if(S.mode==='online')me=S.my?(S.my===S.winner?1:-1):0;
+  $('#kcap').textContent=me===1?(S.mode==='ai'?'Tavlayı yapay zekânın koltuğunun altına verdin!':'Tavlayı rakibinin koltuğunun altına verdin!'):me===-1?'Tavla koltuğunun altında… Bir dahaki sefere!':colName(loser)+' tavlayı koltuğunun altına aldı!';
+  const el=$('#koltuk');el.hidden=false;el.classList.remove('run');void el.offsetWidth;el.classList.add('run');
+  clearTimeout(koltukT);koltukT=setTimeout(()=>{el.hidden=true},6500);
+}
+$('#koltuk').onclick=()=>{$('#koltuk').hidden=true;clearTimeout(koltukT)};
 function renderAgain(matchWon){
   const q=$('#ovq'),y=$('#ovb'),n=$('#ovn'),one=matchWon?'yeni bir maç':'bir el daha';
   y.hidden=false;n.hidden=false;y.disabled=false;y.textContent='Evet, oynayalım';n.textContent='Hayır';
@@ -1553,7 +1638,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=47;
+const APPV=48;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};

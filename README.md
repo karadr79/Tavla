@@ -10,7 +10,7 @@ Sedef kakmalı ceviz tahtada tam kurallı tavla. Ücretsizdir; uygulamaya giriş
 - Evde kırıp kaçmak yok: kendi evinizde rakip pulunu kıran pul o el içinde oradan oynanamaz.
 - Kimlerin çevrim içi olduğunu görebilir, onlara özel mesaj atıp tek dokunuşla oyuna davet edebilirsiniz (mesaj sesi Ayarlar'dan kapatılabilir). Gönderdiğiniz mesajı düzeltebilir, herkesten geri alabilir ya da yalnız kendinizden silebilir, karşı tarafı "Dürt" ile titretebilirsiniz. "Genel sohbet" odasında çevrim içi herkes birlikte yazışabilir. Ana ekrandaki Radyo bölümünden Türkçe ve yabancı Pop, Rap, Rock ve genel kanallar (Radio Browser dizini) dinlenebilir; kaybedene her seferinde farklı bir şakayla takılan ekran da açılıp kapatılabilir. Sohbet ve özel mesajlar 2 saat sonra iki telefondan da silinir.
 - Oyuncu adınız rakibinize görünür; galibiyet, mars ve rakip bazında istatistikleriniz telefonunuzda tutulur.
-- Hamle süresi: zar atmak için 5, oynamak için 12 saniye (Ayarlar'dan kapatılabilir).
+- Hamle süresi: zar atmak için 8, oynamak için 15 saniye (Ayarlar'dan kapatılabilir).
 - Pulları sürükleyerek ya da dokunarak oynayın. Mars, maç skoru, pes etme (yenilgi ya da mars kabulü), açık, koyu ve otomatik tema seçenekleri var.
 
 ## Telefona kurma
@@ -22,7 +22,7 @@ Kurulunca ana ekranda simgesiyle ayrı bir uygulama gibi açılır.
 
 ## Güncelleme notu (geliştirici için)
 
-`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v48`); kurulu uygulamalar yeni sürümü böyle alır.
+`index.html` değiştiğinde `sw.js` içindeki `VERSION` değerini artırın (ör. `tavla-v49`); kurulu uygulamalar yeni sürümü böyle alır.
 
 ## Gizlilik
 
