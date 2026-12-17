@@ -733,6 +733,7 @@ const normName=n=>String(n||'').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').r
 const isReserved=n=>{const k=normName(n);return!!k&&RESERVED.some(r=>k.includes(r))};
 const shownName=n=>isReserved(n)?n+' ✓':n;
 let ownerDevice=false;
+var isAdmin=false; // declared early: the room list and room panel read it while the page is still starting up
 const oppName=()=>{const n=S.pn&&S.pn[S.my===1?'b':'w'];return shownName(n||peerName||'Rakip')};
 let peerName='';
 const nameOf=c=>{if(S.mode==='ai')return c===S.aiColor?'Yapay zekâ':(myName||'Siz');if(S.mode==='online'&&S.my)return c===S.my?(myName||'Siz'):oppName();return c===1?'Beyaz':'Siyah'};
@@ -1538,7 +1539,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=43;
+const APPV=44;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1701,6 +1702,7 @@ function status(){
   const on=anyLink(),peer=Date.now()-lastPeer<40000;
   if(!on){setPeer(false,clients.length&&clients.every(c=>!c.connected&&!c.reconnecting)&&ntfyState==='bağlanamadı'?'Sunuculara ulaşılamıyor; internet bağlantınızı kontrol edin':'Sunucuya bağlanılıyor…');return}
   if(peer)setPeer(true,'Rakip bağlı');
+  else if(['opening','roll','move'].includes(S.phase)&&S.players.w&&S.players.b)setPeer(false,'Rakibin bağlantısı koptu; geri döndüğünde oyun kaldığı yerden sürer');
   else if(S.role==='w')setPeer(false,S.players.b?'Rakip şu an çevrim dışı; hamleniz ona iletilir':'Rakip bekleniyor');
   else setPeer(false,S.players.w?'Oda sahibi şu an çevrim dışı; hamleniz ona iletilir':'Oda aranıyor…');
 }
@@ -1792,7 +1794,7 @@ renderRooms();
 // (cleared by the broker's last-will if the phone drops) and a retained per-day activity record.
 const NOTIFY_TOPIC='tavla-krd7-giris-08f7e7362b06446b';
 const ADM={salt:'504190fc98cba89b45583db225a6c4b4',hash:'8171d8b71b54cbf2560df8293e8f86cd6413d64783142ff465729e4f13ef434c',iter:200000};
-let lobby=[],presence={},dayRecs={},hbT=null,isAdmin=false;
+let lobby=[],presence={},dayRecs={},hbT=null;
 try{isAdmin=localStorage.getItem('tavla-admin')===ADM.hash.slice(0,16)}catch(e){}
 ownerDevice=isAdmin;
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
