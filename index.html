@@ -341,9 +341,15 @@ html.noscroll,html.noscroll body{overflow:hidden}
         <radialGradient id="gloss" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
         <g id="rosw" fill="none" stroke="#c9b48a" stroke-width="1.4"><circle r="6"/><path d="M0-12 4-4 12 0 4 4 0 12-4 4-12 0-4-4Z"/></g>
         <g id="cw"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".38"/><circle cy="5" r="31" fill="#a8946d"/><circle r="31" fill="url(#gw)" stroke="#b5a37e" stroke-width="1.2"/><circle r="24.5" fill="none" stroke="#d2c29e" stroke-width="2.2"/><circle r="23" fill="none" stroke="#fff" stroke-width="1" opacity=".6"/><use href="#rosw"/><ellipse cx="-10" cy="-13" rx="13" ry="7" transform="rotate(-30 -10 -13)" fill="url(#gloss)"/></g>
-        <clipPath id="cfc"><circle r="31"/></clipPath>
+        <clipPath id="cfin"><circle r="23.4"/></clipPath><radialGradient id="cfrim" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe36a"/><stop offset=".55" stop-color="#f2c200"/><stop offset="1" stop-color="#b48700"/></radialGradient>
         <radialGradient id="cfsh" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
-        <g id="cf"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".42"/><circle cy="5" r="31" fill="#0a1a44"/><g clip-path="url(#cfc)"><rect x="-31" y="-31" width="62" height="62" fill="#0b2a6f"/><rect x="-31" y="-31" width="12.4" height="62" fill="#ffd80a"/><rect x="-6.2" y="-31" width="12.4" height="62" fill="#ffd80a"/><rect x="18.6" y="-31" width="12.4" height="62" fill="#ffd80a"/><circle r="31" fill="url(#cfsh)"/></g><circle r="31" fill="none" stroke="#071b4a" stroke-width="2.4"/><circle r="24.5" fill="none" stroke="#ffd80a" stroke-width="2" opacity=".9"/><circle r="23" fill="none" stroke="#071b4a" stroke-width="1" opacity=".7"/><ellipse cx="-10" cy="-13" rx="13" ry="7" transform="rotate(-30 -10 -13)" fill="url(#gloss)" opacity=".55"/></g>
+        <g id="cf"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".45"/><circle cy="5" r="31" fill="#06143a"/>
+          <circle r="31" fill="url(#cfrim)" stroke="#061638" stroke-width="1.4"/>
+          <circle r="24" fill="#0b2a6f" stroke="#061638" stroke-width="1.2"/>
+          <g clip-path="url(#cfin)" opacity=".9"><rect x="-17.5" y="-24" width="5" height="48" fill="#f7c600"/><rect x="-7.5" y="-24" width="5" height="48" fill="#f7c600"/><rect x="2.5" y="-24" width="5" height="48" fill="#f7c600"/><rect x="12.5" y="-24" width="5" height="48" fill="#f7c600"/></g>
+          <circle r="13" fill="#0b2a6f" stroke="#f7c600" stroke-width="2"/>
+          <text y="6.2" text-anchor="middle" font-family="Marcellus,Georgia,serif" font-size="17" font-weight="700" fill="#ffd84a">K</text>
+          <circle r="24" fill="url(#cfsh)"/><ellipse cx="-10" cy="-14" rx="12" ry="6" transform="rotate(-30 -10 -14)" fill="url(#gloss)" opacity=".5"/></g>
         <g id="cb"><ellipse cx="4" cy="10" rx="31" ry="29" fill="#000" opacity=".45"/><circle cy="5" r="31" fill="#070403"/><circle r="31" fill="url(#gb)" stroke="url(#gold)" stroke-width="2.6"/><circle r="24.5" fill="none" stroke="#d4a54b" stroke-width="1.6" opacity=".85"/><g stroke="#d4a54b" opacity=".9" fill="none" stroke-width="1.4"><circle r="6"/><path d="M0-12 4-4 12 0 4 4 0 12-4 4-12 0-4-4Z"/></g><ellipse cx="-10" cy="-13" rx="13" ry="7" transform="rotate(-30 -10 -13)" fill="url(#gloss)" opacity=".35"/></g>
         <linearGradient id="pearl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfaf3"/><stop offset=".25" stop-color="#e3f2ee"/><stop offset=".5" stop-color="#f6e4ef"/><stop offset=".75" stop-color="#e2e9f8"/><stop offset="1" stop-color="#fff6e2"/></linearGradient>
         <linearGradient id="pearl2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4eefb"/><stop offset=".35" stop-color="#fbf5ea"/><stop offset=".65" stop-color="#e6f5ef"/><stop offset="1" stop-color="#f5e3ee"/></linearGradient>
@@ -1547,7 +1553,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=45;
+const APPV=46;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
