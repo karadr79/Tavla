@@ -1538,7 +1538,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=42;
+const APPV=43;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1720,7 +1720,7 @@ function connectAll(){
       status();
     });
     c.on('message',(t,buf)=>onMsg(c,t,buf));
-    c.on('close',status);c.on('offline',status);c.on('error',()=>{});
+    c.on('close',()=>{if(!c.connected)c.options.reconnectPeriod=Math.min(60000,(c.options.reconnectPeriod||3000)*2);status()});c.on('offline',status);c.on('error',()=>{});c.on('connect',()=>{c.options.reconnectPeriod=3000});
   }
   ntfyConnect();
   clearInterval(pingT);pingT=setInterval(()=>{if(S.code)pub('ping',{id:myId,v:APPV,n:myName,ts:Date.now()},false)},15000);
@@ -1835,7 +1835,7 @@ function lobbyConnect(){
         if(!cur||(+m.last||0)>=(+cur.last||0))dayRecs[d][id]={n:String(m.n||'?').slice(0,20),first:+m.first||0,last:+m.last||0,g:+m.g||0,ai:+m.ai||0,lc:+m.lc||0,on:+m.on||0};
         renderAdmin()}
     });
-    c.on('error',()=>{});c.on('close',renderOnline);
+    c.on('error',()=>{});c.on('close',()=>{if(!c.connected)c.options.reconnectPeriod=Math.min(60000,(c.options.reconnectPeriod||5000)*2);renderOnline()});c.on('connect',()=>{c.options.reconnectPeriod=5000});
   }
   clearInterval(hbT);hbT=setInterval(heartbeat,45000);
   setInterval(renderOnline,15000);
@@ -2285,8 +2285,8 @@ function netOne(c){return new Promise(res=>{const t0=performance.now(),done=v=>r
 $('#netb').onclick=async()=>{const box=$('#netr');box.replaceChildren();$('#netb').disabled=true;
   const rows=NETCHK.map(c=>{const d=document.createElement('div');const a=document.createElement('span');a.textContent=c.name;const b=document.createElement('span');b.className='wait';b.textContent='…';d.append(a,b);box.append(d);return b});
   const res=await Promise.all(NETCHK.map((c,i)=>netOne(c).then(ms=>{rows[i].className=ms>=0?'ok':'no';rows[i].textContent=ms>=0?'✓ '+ms+' ms':'✗ ulaşılamadı';return ms})));
-  const g=res.slice(0,BROKERS.length).some(x=>x>=0),r=res.slice(BROKERS.length+1).some(x=>x>=0);
-  const p=document.createElement('p');p.className='note';p.textContent=(g?'Çevrim içi oyun ve sohbet çalışabilir. ':'Oyun sunucularının hiçbirine ulaşılamadı: bu ağ (ör. kurum Wi-Fi’si) WebSocket bağlantılarını engelliyor olabilir; mobil veriyle deneyin. ')+(r?'Radyo dizinine ulaşılıyor.':'Radyo dizinine ulaşılamadı.');box.append(p);
+  const g=res.slice(0,BROKERS.length).some(x=>x>=0),n=res[BROKERS.length]>=0,r=res.slice(BROKERS.length+1).some(x=>x>=0);
+  const p=document.createElement('p');p.className='note';p.textContent=(g?'Çevrim içi oyun ve sohbet çalışabilir. ':n?'Oyun sunucularına bu ağdan ulaşılamıyor (ağ bu bağlantı noktalarını engelliyor olabilir); uygulama yedek yoldan (ntfy.sh) bağlanır, oyun ve sohbet çalışır ama hamleler biraz daha yavaş gelebilir. ':'Oyun sunucularına ve yedek yola ulaşılamadı: bu ağ bağlantıları engelliyor olabilir; başka bir ağ (Wi-Fi / mobil veri) deneyin. ')+(r?'Radyo dizinine ulaşılıyor.':'Radyo dizinine ulaşılamadı.');box.append(p);
   $('#netb').disabled=false};
 /* ================= BOOT ================= */
 const booted=load();S.startKey=pkey(S.P);if(!booted)S.mode='ai';render();
