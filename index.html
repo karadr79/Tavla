@@ -1538,7 +1538,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=41;
+const APPV=42;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -2200,9 +2200,17 @@ function rRender(){
   for(const it of items){const b=document.createElement('button');b.type='button';b.textContent=it.label;
     if(it.sub){const sm=document.createElement('small');sm.textContent=it.sub;b.append(sm)}
     b.setAttribute('aria-pressed',!!(c&&c.label===it.label&&(radio.on||radio.busy)));
-    b.onclick=()=>{unlock();radioPick(it)};box.append(b)}
+    b.onclick=()=>{unlock();rPrime();radioPick(it)};box.append(b)}
 }
 function rSave(){try{localStorage.setItem('tavla-radio',JSON.stringify(radio.cur))}catch(e){}}
+// Phones (iPhone above all) only let a page start sound inside the tap itself. The station is looked up first, which
+// takes a moment, so the player is unlocked right in the tap with a short silent sound and then reused for the stream.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function rEl(){if(!radio.el){radio.el=new Audio();radio.el.preload='none';radio.el.setAttribute('playsinline','');
+  radio.el.addEventListener('waiting',()=>{if(radio.on)rStatus('Yükleniyor…')});
+  radio.el.addEventListener('playing',()=>{if(radio.on)rStatus('Çalıyor')});
+  radio.el.addEventListener('error',()=>{if(radio.on&&!radio.busy){radio.on=false;rRender();rStatus('Yayın kesildi. Yeniden denemek için Çal’a dokunun.')}})}return radio.el}
+function rPrime(){try{const a=rEl();if(radio.on||radio.busy)return;a.src=SILENT;a.volume=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function rStopEl(){try{if(radio.hls){radio.hls.destroy();radio.hls=null}}catch(e){}if(radio.el){try{radio.el.pause();radio.el.removeAttribute('src');radio.el.load()}catch(e){}}}
 function radioStop(){radio.busy=0;radio.on=false;rStopEl();try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}rRender()}
 async function radioPick(it){
@@ -2225,11 +2233,7 @@ async function radioStart(){
 }
 function rTry(x,my){
   return new Promise(async res=>{
-    rStopEl();if(!radio.el){radio.el=new Audio();radio.el.preload='none';
-      radio.el.addEventListener('waiting',()=>{if(radio.on)rStatus('Yükleniyor…')});
-      radio.el.addEventListener('playing',()=>{if(radio.on)rStatus('Çalıyor')});
-      radio.el.addEventListener('error',()=>{if(radio.on&&!radio.busy){radio.on=false;rRender();rStatus('Yayın kesildi. Yeniden denemek için Çal’a dokunun.')}})}
-    const a=radio.el;a.volume=rvol;let done=false;const fin=v=>{if(done)return;done=true;clearTimeout(t);a.removeEventListener('playing',okH);a.removeEventListener('error',bad);res(v&&my===radio.busy)};
+    rStopEl();const a=rEl();a.volume=rvol;let done=false;const fin=v=>{if(done)return;done=true;clearTimeout(t);a.removeEventListener('playing',okH);a.removeEventListener('error',bad);res(v&&my===radio.busy)};
     const okH=()=>fin(true),bad=()=>fin(false);const t=setTimeout(()=>fin(false),15000);
     a.addEventListener('playing',okH);a.addEventListener('error',bad);
     try{
@@ -2239,7 +2243,7 @@ function rTry(x,my){
     }catch(e){fin(false)}
   });
 }
-$('#rplay').onclick=()=>{unlock();if(radio.on||radio.busy)radioStop();else radioStart()};
+$('#rplay').onclick=()=>{unlock();if(radio.on||radio.busy)radioStop();else{rPrime();radioStart()}};
 $('#rmore').onclick=()=>{radio.open=!radio.open;rRender()};
 $('#rgen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;radio.gen=b.dataset.v;try{localStorage.setItem('tavla-rgen',radio.gen)}catch(x){}rRender()});
 // Pop / Rap / Rock: the most listened stations carrying that tag, Turkish ones or from the rest of the world
