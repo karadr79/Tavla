@@ -330,6 +330,9 @@ html.noscroll,html.noscroll body{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.hello,.hello .hbox{animation:none}}
 
 @media (min-width:1000px) and (max-width:1400px){.rnow{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.rnow>span:nth-child(2){grid-column:2/4}#rplay{grid-column:2}#rmore{grid-column:3}}
+
+.gone{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(232,87,63,.12);border:1px solid rgba(232,87,63,.45);display:grid;gap:8px;font-size:14px}
+.gone[hidden]{display:none}.gone button{min-height:42px}
 </style>
 
 </head>
@@ -468,6 +471,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
       <p id="msg">Hoş geldiniz</p>
       <p id="sub"></p>
       <div class="acts"><button id="act" class="pri">Zar at</button><button id="undo">Geri al</button><button id="setb">Ayarlar</button><button id="chatb" hidden>Sohbet</button><button id="resb" hidden>Pes et</button></div>
+      <div id="gone" class="gone" hidden><span id="gonet"></span><button id="claimb" class="pri" type="button" hidden>Oyunu bitir · +1 puan</button></div>
     </div>
     <div class="card" id="chatdock" hidden>
       <div class="dockh"><b>Sohbet</b><span><button id="dockall" type="button">Tümü</button><button id="dockx" type="button">Gizle</button></span></div>
@@ -1283,7 +1287,7 @@ function panel(){
     $('#ovh').textContent=marsWin?'Yandi Derelerr!':iWon?'Suyi Verunn!':'Kaybettiniz';
     $('#over').classList.toggle('mars',marsWin);
     if(marsWin){const k=[S.mode,S.code||'',S.gid||0,S.seq||0,S.score.join('-')].join(':');if(k!==confettiKey){confettiKey=k;confetti()}}
-    $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?(S.mode==='online'?oppName():'Rakip')+' pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
+    $('#ovp').textContent=(S.mode==='local'?colName(S.winner)+' kazandı. ':'')+(S.fk?(iWon?oppName()+' oyundan ayrıldı; oyunu bitirdiniz. ':'Oyundan ayrıldığınız için rakibiniz oyunu bitirdi. '):'')+(S.resigned?(S.mode==='local'?colName(S.resigned)+' pes etti. ':iWon?(S.mode==='online'?oppName():'Rakip')+' pes etti. ':'Pes ettiniz. '):'')+(S.pts===2?'Mars — 2 sayı. ':'1 sayı. ')+(matchWon?'Maç bitti: '+S.score[0]+' – '+S.score[1]:'Skor '+S.score[0]+' – '+S.score[1]);
     renderAgain(matchWon);renderTease();koltukMaybe(matchWon);
   }else ov.hidden=true;
 }
@@ -1326,7 +1330,7 @@ async function newGame(){
   if(S.mode!=='online'||S.role==='w'||S.my===1)S.tl=tlSetting;
   GEN++;S.gid=Date.now();S.busy=false;S.think=false;S.open=null;if(drag)dragEnd(0,0,true);$('#fly').innerHTML='';$('#resq').hidden=true;
   S.ag={w:0,b:0};S.ovHide=false;
-  S.lastShow=null;S.P=startPos();S.startKey=pkey(S.P);S.T=null;S.sel=null;S.undo=[];S.winner=0;S.pts=0;S.resigned=0;S.dice2=[];S.flash='';S.last=null;
+  S.lastShow=null;S.P=startPos();S.startKey=pkey(S.P);S.T=null;S.sel=null;S.undo=[];S.winner=0;S.pts=0;S.resigned=0;S.fk=0;S.dice2=[];S.flash='';S.last=null;
   if(S.mode==='online'){if(!S.my)return}
   await opening();
 }
@@ -1410,6 +1414,19 @@ function endTurn(){
   if(who(S.turn)==='ai'){const g=GEN;setTimeout(()=>{if(g===GEN)aiRoll()},650)}
 }
 /* ---- resign: the player on turn may concede a single game (1) or a gammon/mars (2) */
+// the opponent left an online game: after a minute without any sign of them, the one still here can end it and take 1 point
+const GONE_MS=60000;let goneT=0;
+function goneLeft(){if(S.mode!=='online'||!S.code||!S.my||!S.players||!S.players.w||!S.players.b||!['opening','roll','move'].includes(S.phase))return -1;
+  if(!anyLink())return -1;const since=Math.max(lastPeer,enteredAt||0),off=Date.now()-since;if(off<40000)return -1;return Math.max(0,GONE_MS-off)}
+function goneRender(){const left=goneLeft(),box=$('#gone');
+  if(left<0){box.hidden=true;clearInterval(goneT);goneT=0;return}
+  box.hidden=false;$('#claimb').hidden=left>0;
+  $('#gonet').textContent=left>0?'Rakibinizin bağlantısı koptu. '+Math.ceil(left/1000)+' sn içinde dönmezse oyunu bitirip 1 puan alabilirsiniz.':'Rakibiniz bir dakikadır yok. İsterseniz bekleyin, isterseniz oyunu bitirip 1 puan alın.';
+  if(!goneT)goneT=setInterval(goneRender,1000)}
+function claimWin(){if(goneLeft()!==0)return;GEN++;if(drag)try{dragEnd(0,0,true)}catch(e){}
+  const c=-S.my;S.fk=c;S.resigned=0;S.winner=S.my;S.pts=1;S.score[ci(S.my)]+=1;S.phase='over';S.T=null;S.dice2=[];S.sel=null;S.undo=[];S.last=[];S.lastShow=null;S.busy=false;S.think=false;
+  S.seq+=2;push(true);goneRender();render();save();play('hit');recordGame()}
+$('#claimb').onclick=()=>confirmBtn($('#claimb'),'Emin misiniz? Oyunu bitir',claimWin);
 function resigner(){ // "Pes et" is offered for the whole game, not only on your own turn
   if(!['opening','roll','move'].includes(S.phase))return 0;
   if(S.mode==='online')return S.my&&S.players&&S.players.w&&S.players.b?S.my:0;
@@ -1654,7 +1671,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('tavla-save')||'null
 // Two brokers are used at once for redundancy. The latest game state is kept on the broker as a
 // retained message and on each phone, so a room survives closing the app.
 const qs=new URLSearchParams(location.search);
-const APPV=49;
+const APPV=50;
 // three public MQTT brokers (one on port 443, which almost no network blocks) ...
 const BROKERS=qs.get('broker')?qs.get('broker').split(',').filter(Boolean):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const BNAMES={'broker.emqx.io':'EMQX','broker.hivemq.com':'HiveMQ','mqtt.eclipseprojects.io':'Eclipse'};
@@ -1693,7 +1710,7 @@ function renderRooms(){
 }
 function setPeer(on,text){const el=$('#peer');el.replaceChildren();const d=document.createElement('span');d.className='dot'+(on?' on':'');el.append(d,document.createTextNode(text))}
 function err(t){$('#onerr').textContent=t||''}
-function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,tl:S.tl,sk:S.sk||0,ag:S.ag||{w:0,b:0},rn:S.rname||'',res:S.resigned||0,pn:S.pn||{}}}
+function stateOut(){return{v:1,seq:S.seq,P:S.P,turn:S.turn,phase:S.phase,dice:S.dice2,open:S.open,score:S.score,target:S.target,winner:S.winner,pts:S.pts,players:S.players,last:S.last,prevKey:S.prevKey||'',lastBy:myId,rollId:S.rollId,tl:S.tl,sk:S.sk||0,ag:S.ag||{w:0,b:0},rn:S.rname||'',res:S.resigned||0,fk:S.fk||0,pn:S.pn||{}}}
 const topic=t=>NS+S.code+'/'+t;
 const connected=()=>clients.filter(c=>c.connected);
 const anyLink=()=>connected().length>0||ntfyState==='bağlı';
@@ -1754,7 +1771,7 @@ async function applyOne(st){
   S.seq=st.seq;S.P={b:st.P.b.map(Number),bar:st.P.bar.map(Number),off:st.P.off.map(Number)};S.turn=st.turn===-1?-1:1;
   S.phase=['wait','opening','roll','move','over'].includes(st.phase)?st.phase:'wait';
   S.dice2=Array.isArray(st.dice)?st.dice.map(Number).slice(0,2):[];S.open=Array.isArray(st.open)?st.open.map(Number):null;
-  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;S.resigned=st.res===1?1:st.res===-1?-1:0;
+  S.score=Array.isArray(st.score)?st.score.map(Number):[0,0];S.target=+st.target||3;S.winner=st.winner===-1?-1:st.winner===1?1:0;S.pts=+st.pts||0;S.rollId=st.rollId;S.resigned=st.res===1?1:st.res===-1?-1:0;S.fk=st.fk===1?1:st.fk===-1?-1:0;
   S.sk=st.sk===1||st.sk===-1?st.sk:0;if(S.sk&&moves.length&&S.sk===S.my)setTimeout(()=>skipNote(S.sk),900);
   {const a=st.ag&&typeof st.ag==='object'?st.ag:{},v=x=>x===1?1:x===-1?-1:0;S.ag={w:v(a.w),b:v(a.b)}}
   if(S.phase!=='over')S.ovHide=false;
@@ -1816,6 +1833,7 @@ function status(){
   diag();
   const on=anyLink(),peer=Date.now()-lastPeer<40000;
   if(!on){setPeer(false,clients.length&&clients.every(c=>!c.connected&&!c.reconnecting)&&ntfyState==='bağlanamadı'?'Sunuculara ulaşılamıyor; internet bağlantınızı kontrol edin':'Sunucuya bağlanılıyor…');return}
+  goneRender();
   if(peer)setPeer(true,'Rakip bağlı');
   else if(['opening','roll','move'].includes(S.phase)&&S.players.w&&S.players.b)setPeer(false,'Rakibin bağlantısı koptu; geri döndüğünde oyun kaldığı yerden sürer');
   else if(S.role==='w')setPeer(false,S.players.b?'Rakip şu an çevrim dışı; hamleniz ona iletilir':'Rakip bekleniyor');
